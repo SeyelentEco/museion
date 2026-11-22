@@ -1,0 +1,50 @@
+# A candidate chat model for the Capable and Generous tiers, beside Qwen and
+# Gemma. Not preferred: see the measurements below before picking it.
+#
+# Thinking Machines' looped mixture-of-experts: 26.4B parameters, 3.4B active,
+# but the middle 12 of its 24 layers run three times, so each token costs
+# about 5.4B active -- more than the count suggests. Text and image in.
+#
+# Measured on an RTX 3060 12 GB with llama.cpp b12602, November 2026:
+# - On CUDA its output turns to one repeated token ("GGGG...") once a prompt
+#   passes about 100 tokens, whatever the KV type, flash attention or batch
+#   size (llama.cpp issue 32710). Pure CPU and the Vulkan build are correct.
+# - Its CUDA/Vulkan compute buffer is about 7 GB whatever the context, so
+#   llama-fit-params gives -ngl 0. What fits: -ngl 99 --cpu-moe -ub 128.
+# - On Vulkan it read prompts at 62 tok/s and wrote at 10.5, against the
+#   Qwen 35B's 485 and 44 on CUDA, and it did not use declared tools.
+# - The benchmark on Vulkan at effort low: 7/29 in 12,730 s (the 35B: 28/29
+#   in 1,010 s). 20 failures were empty answers: reasoning ate the budget.
+# So for now it needs the Vulkan build on NVIDIA, which Museion does not pick
+# there; until #32710 is fixed this entry is for testing, not for use.
+#
+# IQ4_NL from ggml-org rather than Unsloth's NVFP4: those need the loop-slot
+# scale fix (llama.cpp PR 32704) and were wrong on loop passes 2-3. Nothing
+# sub-4-bit, for the same tool-calling reason as the Qwen entry.
+
+id = "inkling-2-mini-iq4"
+title = "Inkling 2 Mini (IQ4_NL)"
+role = "chat"
+tiers = ["Capable", "Generous"]
+filename = "Inkling-2-Mini-IQ4_NL.gguf"
+size_bytes = 17627940768
+sha256 = "cbdf3fa9dc50a4124977980f37da4f1fa764b0cfe800d275cd43d26ce2a81af4"
+quant = "IQ4_NL"
+context = 1048576
+urls = [
+  "https://huggingface.co/ggml-org/Inkling-2-Mini-GGUF/resolve/main/Inkling-2-Mini-IQ4_NL.gguf",
+]
+requires = { system_ram_mb = 24000 }
+# Reasoning cannot be switched off (Museion's enable_thinking=false does
+# nothing to this template); its effort is set instead. Museion answers in a
+# 1024-token budget that reasoning shares, so the effort is kept low.
+# -ub 128 because the compute buffer grows with it: 7.5 GB at 128, 9.9 at 512.
+server_args = [
+  "--ctx-size",
+  "32768",
+  "-ub",
+  "128",
+  "--chat-template-kwargs",
+  '{"reasoning_effort":"low"}',
+]
+license = { name = "Apache-2.0", attribution = "Thinking Machines Lab; GGUF quantisation by ggml-org" }
