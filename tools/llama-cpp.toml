@@ -10,7 +10,7 @@
 
 id = "llama-cpp"
 name = "llama.cpp"
-version = "b10712"
+version = "b12602"
 provides = ["llama-server", "llama-fit-params", "llama-bench"]
 license = { name = "MIT", attribution = "ggml-org and llama.cpp contributors" }
 
@@ -19,41 +19,41 @@ license = { name = "MIT", attribution = "ggml-org and llama.cpp contributors" }
 [variants.windows-cuda]
 accelerator = "cuda"
 platform = "windows"
-file = "llama-b10712-bin-win-cuda-12.4-x64.zip"
-url = "https://github.com/ggml-org/llama.cpp/releases/download/b10712/llama-b10712-bin-win-cuda-12.4-x64.zip"
-size_bytes = 250588233
-sha256 = "2cc00fa626b35d96d42039ebb8458ee3171e2e1385dbc99068ba73011ee15a7a"
+file = "llama-b12602-bin-win-cuda-12.4-x64.zip"
+url = "https://github.com/ggml-org/llama.cpp/releases/download/b12602/llama-b12602-bin-win-cuda-12.4-x64.zip"
+size_bytes = 357942886
+sha256 = "f1553212611a59795854d2bda7a1ce021881b0d6c69448d33a1866c66e0fc014"
 also = ["windows-cudart"]
 
 [variants.windows-cudart]
 platform = "windows"
 internal = true
 file = "cudart-llama-bin-win-cuda-12.4-x64.zip"
-url = "https://github.com/ggml-org/llama.cpp/releases/download/b10712/cudart-llama-bin-win-cuda-12.4-x64.zip"
+url = "https://github.com/ggml-org/llama.cpp/releases/download/b12602/cudart-llama-bin-win-cuda-12.4-x64.zip"
 size_bytes = 391443627
 sha256 = "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6"
 
 [variants.windows-vulkan]
 accelerator = "vulkan"
 platform = "windows"
-file = "llama-b10712-bin-win-vulkan-x64.zip"
-url = "https://github.com/ggml-org/llama.cpp/releases/download/b10712/llama-b10712-bin-win-vulkan-x64.zip"
-size_bytes = 34954939
-sha256 = "6d3ddf4f877a50435e6f27d08f9fa6170b02e905c41f8821661ec80228aebc43"
+file = "llama-b12602-bin-win-vulkan-x64.zip"
+url = "https://github.com/ggml-org/llama.cpp/releases/download/b12602/llama-b12602-bin-win-vulkan-x64.zip"
+size_bytes = 38857755
+sha256 = "723c13b3bc0759c1d86c09316a06cb549c78702cf3a441de5bff64c27f26fded"
 
 [variants.windows-cpu]
 accelerator = "cpu"
 platform = "windows"
-file = "llama-b10712-bin-win-cpu-x64.zip"
-url = "https://github.com/ggml-org/llama.cpp/releases/download/b10712/llama-b10712-bin-win-cpu-x64.zip"
-size_bytes = 18156351
-sha256 = "d7275c1aacf7f795d13e48ce006b73bea6d92352199a204d097fae2d6831f3cf"
+file = "llama-b12602-bin-win-cpu-x64.zip"
+url = "https://github.com/ggml-org/llama.cpp/releases/download/b12602/llama-b12602-bin-win-cpu-x64.zip"
+size_bytes = 25012065
+sha256 = "9957dab2f52e2599b85921ef3e2661287c1f3ad302bc0be07992e915cc6f7392"
 
 [variants.macos-arm64]
 accelerator = "metal"
 platform = "darwin"
 arch = "arm64"
-file = "llama-b10712-bin-macos-arm64.tar.gz"
-url = "https://github.com/ggml-org/llama.cpp/releases/download/b10712/llama-b10712-bin-macos-arm64.tar.gz"
-size_bytes = 11041360
-sha256 = "8b20c140a04c932596d91bc6b6c23c0f3e67f939b5d621000d4194bfb6ad48fc"
+file = "llama-b12602-bin-macos-arm64.tar.gz"
+url = "https://github.com/ggml-org/llama.cpp/releases/download/b12602/llama-b12602-bin-macos-arm64.tar.gz"
+size_bytes = 16578617
+sha256 = "bf9131abd5406665ec46348c6432b13adbd40f9ffad553af12116a82527965ae"
