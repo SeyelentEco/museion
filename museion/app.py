@@ -12,8 +12,7 @@ program over HTTP on 127.0.0.1:
                         {"error": "<a sentence for the person>"}.
   GET  /api/events      a stream of events (Server-Sent Events) -- answer
                         tokens, progress -- so the page can show work as it
-                        happens. These are the events the Rust app's window
-                        listened to, with the same names.
+                        happens.
   GET  /file?path=...   a PDF from one of the extra content folders, so a
                         citation of one opens in the reader at its page.
   GET  anything else    the page's own files.
@@ -50,8 +49,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
 from museion import (agent_commands, chat_commands, commands, drives, home_commands, library, map_commands,
-                     maps, notes_commands, radio_commands, services, sidecar)
+                     maps, model_choice, notes_commands, own_programs, radio_commands, services, sidecar, switch,
+                     upgrade_commands)
 from museion.appstate import AppState, UiError, open_state
+from museion.version import VERSION
 
 UI_DIR = Path(__file__).with_name("ui")
 DEFAULT_PORT = 8070
@@ -62,17 +63,17 @@ DEFAULT_PORT = 8070
 IDLE_GRACE = 60
 IDLE_POLL = 5
 
-# Every command the page can call, by the name it calls it. The same names as
-# the Rust app's commands, so the page is a straight port of that one.
+# Every command the page can call, by the name it calls it.
 COMMANDS = {f.__name__: f for f in [
     commands.get_hardware, commands.get_status, commands.get_config, commands.set_config,
     commands.kiwix_url, commands.ask, commands.list_models, commands.run_evals,
     commands.list_eval_runs, commands.eval_cases, commands.tuning_info,
     commands.write_default_tuning, commands.open_path, commands.browse,
     services.service_state, services.start_services, services.stop_services, services.fit_chat_model,
-    library.setup_plan, library.fetch_tools, library.fetch_model, library.fetch_bundle,
+    library.setup_plan, library.setup_room, library.fetch_tools, library.fetch_model, library.fetch_bundle,
     library.list_content, library.library_space, library.fetch_source, library.add_content_dir,
     library.remove_content_dir, library.build_index,
+    model_choice.model_choices, model_choice.use_model, own_programs.use_own_programs,
     drives.prepare_options, drives.prepare_estimate, drives.prepare_drive, drives.verify_drive,
     chat_commands.list_chats, chat_commands.new_chat, chat_commands.get_chat, chat_commands.rename_chat,
     chat_commands.delete_chat, chat_commands.send_message, chat_commands.answer_agent, chat_commands.stop_run,
@@ -89,6 +90,8 @@ COMMANDS = {f.__name__: f for f in [
     home_commands.home_area, home_commands.set_up_home, home_commands.stop_home,
     radio_commands.radio_state, radio_commands.find_radios, radio_commands.connect_radio,
     radio_commands.disconnect_radio, radio_commands.radio_messages, radio_commands.send_radio_message,
+    upgrade_commands.upgrade_state, upgrade_commands.upgrade_from, upgrade_commands.upgrade_other,
+    upgrade_commands.upgrade_back, upgrade_commands.newer_version, upgrade_commands.fetch_upgrade,
 ]}
 
 # The page's kinds of file. Spelled out rather than asked of the mimetypes
@@ -201,7 +204,10 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/api/events":
             return self.stream_events()
         if url.path == "/api/hello":
-            return self.send_json(200, {"app": "museion"})
+            # The folder says which copy this is, to an upgrade that must
+            # not change a copy Museion is running from.
+            drive = self.server.state.drive
+            return self.send_json(200, {"app": "museion", "version": VERSION, "root": str(drive.root) if drive else ""})
         if url.path == "/file":
             return self.send_content_file(urllib.parse.parse_qs(url.query).get("path", [""])[0])
         if url.path.startswith("/tiles/"):
@@ -443,6 +449,13 @@ def serve(port: int = DEFAULT_PORT, open_browser: bool = True, stay: bool = Fals
         port = sidecar.free_port()
     events = Events()
     state = open_state(config_dir, events.emit)
+    if state.drive:
+        try:
+            # An upgrade's switch that was cut short, and what one left behind.
+            switch.recover(state.drive.root, print)
+            switch.tidy(state.drive.root)
+        except OSError as e:
+            print(f"  (an unfinished upgrade could not be finished: {e})")
     server = Server(state, events, port)
     radio_commands.start_saved(state)
     url = f"http://127.0.0.1:{server.port}/"

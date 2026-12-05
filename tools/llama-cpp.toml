@@ -7,10 +7,15 @@
 # Windows builds ship *without* the CUDA runtime DLLs, which come from a
 # separate cudart archive and rarely change. The CUDA variant therefore needs
 # both, unpacked over each other.
+#
+# Upstream publishes no CUDA build for Linux. A Linux machine with a graphics
+# card (NVIDIA or AMD) runs the Vulkan build, which needs the system's Vulkan
+# loader (libvulkan.so.1) and the card's own driver; without them it gets the
+# CPU build (hardware.py decides).
 
 id = "llama-cpp"
 name = "llama.cpp"
-version = "b12602"
+version = "b13002"
 provides = ["llama-server", "llama-fit-params", "llama-bench"]
 license = { name = "MIT", attribution = "ggml-org and llama.cpp contributors" }
 
@@ -19,41 +24,59 @@ license = { name = "MIT", attribution = "ggml-org and llama.cpp contributors" }
 [variants.windows-cuda]
 accelerator = "cuda"
 platform = "windows"
-file = "llama-b12602-bin-win-cuda-12.4-x64.zip"
-url = "https://github.com/ggml-org/llama.cpp/releases/download/b12602/llama-b12602-bin-win-cuda-12.4-x64.zip"
-size_bytes = 357942886
-sha256 = "f1553212611a59795854d2bda7a1ce021881b0d6c69448d33a1866c66e0fc014"
+file = "llama-b13002-bin-win-cuda-12.4-x64.zip"
+url = "https://github.com/ggml-org/llama.cpp/releases/download/b13002/llama-b13002-bin-win-cuda-12.4-x64.zip"
+size_bytes = 375603440
+sha256 = "edbc0052f5fdb4e4c79d65a47a4eccdd0556128d88b4675f16b69e687364eb40"
 also = ["windows-cudart"]
 
 [variants.windows-cudart]
 platform = "windows"
 internal = true
 file = "cudart-llama-bin-win-cuda-12.4-x64.zip"
-url = "https://github.com/ggml-org/llama.cpp/releases/download/b12602/cudart-llama-bin-win-cuda-12.4-x64.zip"
+url = "https://github.com/ggml-org/llama.cpp/releases/download/b13002/cudart-llama-bin-win-cuda-12.4-x64.zip"
 size_bytes = 391443627
 sha256 = "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6"
 
 [variants.windows-vulkan]
 accelerator = "vulkan"
 platform = "windows"
-file = "llama-b12602-bin-win-vulkan-x64.zip"
-url = "https://github.com/ggml-org/llama.cpp/releases/download/b12602/llama-b12602-bin-win-vulkan-x64.zip"
-size_bytes = 38857755
-sha256 = "723c13b3bc0759c1d86c09316a06cb549c78702cf3a441de5bff64c27f26fded"
+file = "llama-b13002-bin-win-vulkan-x64.zip"
+url = "https://github.com/ggml-org/llama.cpp/releases/download/b13002/llama-b13002-bin-win-vulkan-x64.zip"
+size_bytes = 38612643
+sha256 = "3729ce9cdafa2d819e2c9cdbbcec3332666170201ce9d6924d84e99046dc124d"
 
 [variants.windows-cpu]
 accelerator = "cpu"
 platform = "windows"
-file = "llama-b12602-bin-win-cpu-x64.zip"
-url = "https://github.com/ggml-org/llama.cpp/releases/download/b12602/llama-b12602-bin-win-cpu-x64.zip"
-size_bytes = 25012065
-sha256 = "9957dab2f52e2599b85921ef3e2661287c1f3ad302bc0be07992e915cc6f7392"
+file = "llama-b13002-bin-win-cpu-x64.zip"
+url = "https://github.com/ggml-org/llama.cpp/releases/download/b13002/llama-b13002-bin-win-cpu-x64.zip"
+size_bytes = 25611608
+sha256 = "1828900b9eb96130717f720291b344f5936c8c233ed94523dd680af0d8140f23"
 
 [variants.macos-arm64]
 accelerator = "metal"
 platform = "darwin"
 arch = "arm64"
-file = "llama-b12602-bin-macos-arm64.tar.gz"
-url = "https://github.com/ggml-org/llama.cpp/releases/download/b12602/llama-b12602-bin-macos-arm64.tar.gz"
-size_bytes = 16578617
-sha256 = "bf9131abd5406665ec46348c6432b13adbd40f9ffad553af12116a82527965ae"
+file = "llama-b13002-bin-macos-arm64.tar.gz"
+url = "https://github.com/ggml-org/llama.cpp/releases/download/b13002/llama-b13002-bin-macos-arm64.tar.gz"
+size_bytes = 17079040
+sha256 = "b5bed83367d570b3ba97f44b72c0b7a3a91d1d1200ee6d6036282cf1e4fb6d5d"
+
+[variants.linux-vulkan]
+accelerator = "vulkan"
+platform = "linux"
+arch = "x64"
+file = "llama-b13002-bin-ubuntu-vulkan-x64.tar.gz"
+url = "https://github.com/ggml-org/llama.cpp/releases/download/b13002/llama-b13002-bin-ubuntu-vulkan-x64.tar.gz"
+size_bytes = 36525023
+sha256 = "a29daa218a0d97d88371fbac51d4ec51be214bd6a807f77a3d18e497b825b3d1"
+
+[variants.linux-cpu]
+accelerator = "cpu"
+platform = "linux"
+arch = "x64"
+file = "llama-b13002-bin-ubuntu-x64.tar.gz"
+url = "https://github.com/ggml-org/llama.cpp/releases/download/b13002/llama-b13002-bin-ubuntu-x64.tar.gz"
+size_bytes = 23788288
+sha256 = "8d88cbbc5b1b9aa4071163146145c8099e3fb920c9b95dcb8c2efabc1f3a0bbf"

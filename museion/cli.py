@@ -26,13 +26,15 @@ import sys
 from contextlib import closing
 from pathlib import Path
 
-from museion import (agent_cli, app, ask, calc, catalog_cli, climate_cli, drive_cli, evals, fit, hardware, indexer, map_cli,
-                     retrieval_eval, tools, tuning)
+from museion import (agent_cli, app, appstate, ask, calc, catalog_cli, climate_cli, drive_cli, evals, fit, hardware,
+                     indexer, map_cli, model_choice, retrieval_eval, tools, tuning, upgrade_cli)
 from museion.appstate import UiError
 from museion.index import Index
 from museion.kiwix import Kiwix, book_id_from_filename
 from museion.llama import Llama
 from museion.model_text import cited_numbers
+from museion import version
+from museion.version import VERSION
 
 KIWIX_URL = "http://127.0.0.1:8090"
 CHAT_URL = "http://127.0.0.1:8080"
@@ -57,13 +59,15 @@ BASIS_LABELS = {
 def main(argv: list[str] | None = None) -> None:
     # Answers are full of characters like × and ±. A console shows them, but
     # output redirected to a file on Windows would be written in the old
-    # code page and stop at the first one; write UTF-8 there, as Rust did.
+    # code page and stop at the first one; write UTF-8 there.
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure") and not stream.isatty():
             stream.reconfigure(encoding="utf-8")
     argv = sys.argv[1:] if argv is None else argv
     # No command, or only the window's options (--port 8075): open the
     # window, which is what a person double-clicking Museion wants.
+    if argv[:1] == ["--version"]:
+        argv = ["version"]
     if not argv or (argv[0].startswith("-") and argv[0] not in ("-h", "--help")):
         argv = ["app", *argv]
     args = parser().parse_args(argv)
@@ -76,9 +80,25 @@ def main(argv: list[str] | None = None) -> None:
         sys.exit(130)
 
 
+def version_command(args: argparse.Namespace) -> None:
+    if args.notes:
+        changelog = Path(__file__).resolve().parent.parent / "CHANGELOG.md"
+        text = version.notes(changelog.read_text(encoding="utf-8")) if changelog.is_file() else ""
+        if not text:
+            raise UiError(f"CHANGELOG.md has no section for {VERSION}")
+        print(text)
+    else:
+        print(VERSION if args.number else f"Museion {VERSION}")
+
+
 def parser() -> argparse.ArgumentParser:
     top = argparse.ArgumentParser(prog="museion", description="Offline library: the window, index and search.")
     commands = top.add_subparsers(dest="command", metavar="<command>")
+
+    c = commands.add_parser("version", help="which Museion this is")
+    c.add_argument("--number", action="store_true", help="only the number, for scripts")
+    c.add_argument("--notes", action="store_true", help="what this version changed, from CHANGELOG.md")
+    c.set_defaults(run=version_command)
 
     c = commands.add_parser("app", help="open Museion in the browser (what no command does)")
     app.add_arguments(c)
@@ -161,6 +181,7 @@ def parser() -> argparse.ArgumentParser:
     drive_cli.add_commands(commands)
     map_cli.add_commands(commands)
     climate_cli.add_commands(commands)
+    upgrade_cli.add_commands(commands)
     return top
 
 
@@ -434,7 +455,8 @@ def cmd_status(args) -> None:
 
 
 def cmd_hardware(args) -> None:
-    hw = hardware.detect()
+    state = appstate.open_state()
+    hw = state.hardware()
     a = hw.accelerator
     api = {hardware.CUDA: "CUDA", hardware.METAL: "Metal", hardware.VULKAN: "Vulkan"}.get(a.kind)
     label = f"{a.name} ({api})" if api else "no usable GPU"
@@ -444,6 +466,10 @@ def cmd_hardware(args) -> None:
         print(f"  Memory      : {memory:,} MB")
     print(f"  System RAM  : {hw.system_ram_mb:,} MB")
     print(f"  Tier        : {hw.tier} -- {hardware.describe_tier(hw.tier)}")
+    # What the set-up wizard's model step would say here.
+    print("\n  Models:")
+    for line in model_choice.summary(state):
+        print(f"    {line}")
     print()
 
 
