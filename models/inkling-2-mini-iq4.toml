@@ -1,22 +1,31 @@
 # A candidate chat model for the Capable and Generous tiers, beside Qwen and
-# Gemma. Not preferred: see the measurements below before picking it.
+# Gemma. Not preferred: about as good as the Qwen 35B on the benchmark, no
+# better, and it writes at half the speed. See the measurements below.
 #
 # Thinking Machines' looped mixture-of-experts: 26.4B parameters, 3.4B active,
 # but the middle 12 of its 24 layers run three times, so each token costs
 # about 5.4B active -- more than the count suggests. Text and image in.
 #
-# Measured on an RTX 3060 12 GB with llama.cpp b12602, November 2026:
-# - On CUDA its output turns to one repeated token ("GGGG...") once a prompt
-#   passes about 100 tokens, whatever the KV type, flash attention or batch
-#   size (llama.cpp issue 32710). Pure CPU and the Vulkan build are correct.
-# - Its CUDA/Vulkan compute buffer is about 7 GB whatever the context, so
-#   llama-fit-params gives -ngl 0. What fits: -ngl 99 --cpu-moe -ub 128.
-# - On Vulkan it read prompts at 62 tok/s and wrote at 10.5, against the
-#   Qwen 35B's 485 and 44 on CUDA, and it did not use declared tools.
-# - The benchmark on Vulkan at effort low: 7/29 in 12,730 s (the 35B: 28/29
-#   in 1,010 s). 20 failures were empty answers: reasoning ate the budget.
-# So for now it needs the Vulkan build on NVIDIA, which Museion does not pick
-# there; until #32710 is fixed this entry is for testing, not for use.
+# Measured on an RTX 3060 12 GB with llama.cpp b13002, December 2026:
+# - CUDA is correct now (b12602 turned long prompts into "GGGG...", llama.cpp
+#   issue 32710; fixed by PR 32807). Declared tools are called properly at
+#   every effort (PR 32833).
+# - Museion's own fit (fit.py) puts the experts of blocks 18 on on the CPU:
+#   10.4 GB of VRAM, a 0.9 GB compute buffer, 473 tok/s reading prompts and
+#   26 writing (the Qwen 35B: 486 and 46). No -ub or --no-op-offload: the
+#   ~7 GB compute buffer seen on b12602 is gone with the fit's split, and
+#   --no-op-offload read prompts at a quarter of the speed.
+# - That split needs fit.py's 2 GB margin. At llama-fit-params' own 1 GB
+#   it put the experts of blocks 2 on on the CPU instead (-ngl 49), and the
+#   model read at 252 tok/s and wrote at 14, though the card was empty.
+# - The benchmark at effort minimal: 26 to 28 of 29 over three runs, 1,016 s
+#   on this split (the 35B: 28 in 1,010 s). It misses bronze-age (answers
+#   from a partial library page) and at times bleach-supply (a 5 ml
+#   teaspoon). The agents' cases: 27 of 32; garden-planner passed 1 of 4.
+# - Effort none, minimal and low scored alike on five cases; minimal was the
+#   quickest. Reasoning never filled the 1,500-token answer budget. It does
+#   fill the 80 tokens of the search rewrite, so questions are searched as
+#   asked rather than by their subjects.
 #
 # IQ4_NL from ggml-org rather than Unsloth's NVFP4: those need the loop-slot
 # scale fix (llama.cpp PR 32704) and were wrong on loop passes 2-3. Nothing
@@ -36,15 +45,26 @@ urls = [
 ]
 requires = { system_ram_mb = 24000 }
 # Reasoning cannot be switched off (Museion's enable_thinking=false does
-# nothing to this template); its effort is set instead. Museion answers in a
-# 1024-token budget that reasoning shares, so the effort is kept low.
-# -ub 128 because the compute buffer grows with it: 7.5 GB at 128, 9.9 at 512.
+# nothing to this template); its effort is set instead, to the lowest that
+# answered as well. The offload split is fitted per machine, as for Qwen.
 server_args = [
   "--ctx-size",
   "32768",
-  "-ub",
-  "128",
   "--chat-template-kwargs",
-  '{"reasoning_effort":"low"}',
+  '{"reasoning_effort":"minimal"}',
 ]
 license = { name = "Apache-2.0", attribution = "Thinking Machines Lab; GGUF quantisation by ggml-org" }
+
+# What the model chooser in set-up and Settings says about it.
+summary = "An alternative to Qwen from Thinking Machines, a little smaller. It thinks briefly before each answer, and it is worth having for a second opinion from a different model."
+good_for = [
+  "Close to Qwen on Museion's benchmark when tested in December 2026: 26 to 28 of 29",
+  "Runs the agents; 27 of their 32 test cases passed",
+]
+limits = [
+  "Writes at about half Qwen's speed on a 12 GB card",
+  "The garden planner did poorly with it: 1 of 4 test cases",
+  "Not yet tried with Edit Museion for changing Museion's own code",
+  "Needs 24 GB of system memory as well as the graphics card",
+]
+speed = "Measured on an RTX 3060 (12 GB): reads about 470 tokens a second and writes about 26."
