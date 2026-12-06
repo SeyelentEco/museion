@@ -19,7 +19,7 @@ import sqlite3
 import sys
 from collections.abc import Callable, Sequence
 
-from museion import llama, notes
+from museion import catalog, llama, notes
 from museion.agents import AgentSpec
 from museion.agents import load as load_agent
 from museion.answer import (COMPUTED, DISCARD, GENERAL_KNOWLEDGE, LIBRARY,  # noqa: F401 -- named here as before
@@ -49,6 +49,9 @@ CONTEXT_CHARS = 2400
 # tool definitions and the chat template around the messages.
 CHARS_PER_TOKEN = 3.5
 RESERVED_TOKENS = 1500
+
+# Tokens for the search rewrite (seed_queries): room for three short searches.
+REWRITE_TOKENS = 80
 
 # Candidates pulled per rewritten seed search. They join the question's own
 # forty in one pool that is reranked once; the prompt still holds the usual
@@ -290,7 +293,10 @@ class Asker:
         context += f"Question: {question.strip()}\nSearches:"
         messages = [llama.system(self.tuning.rewrite_prompt), llama.user(context)]
         try:
-            text = self.chat.chat(messages, 80)
+            # 80 tokens is room for three short searches. A model that reasons
+            # first spent all 80 on its reasoning and the question was searched
+            # as typed, so its catalogue entry may ask for more.
+            text = self.chat.chat(messages, max(REWRITE_TOKENS, catalog.model_budget(self.chat, "rewrite_tokens")))
         except (OSError, RuntimeError) as e:
             print(f"  (search rewrite unavailable: {e})", file=sys.stderr)
             return []

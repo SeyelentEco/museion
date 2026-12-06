@@ -15,6 +15,7 @@ Everything that happens is written to the run's log, one JSON line per step
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import os
 import sys
@@ -24,7 +25,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from museion import calc, guards, llama
+from museion import calc, catalog, guards, llama
 from museion.agent_tools import ASK, WORKSPACE, Tool, ToolError, all_tools, check_args
 from museion.agents import AgentSpec
 from museion.answer import DISCARD, Answer, Calculation, Exchange, basis_of
@@ -96,9 +97,14 @@ class Setting:
 class Harness:
     def __init__(self, spec: AgentSpec, setting: Setting, workspace: Path | None = None,
                  depth: int = 0) -> None:
+        self.chat = setting.chat
+        # A model that reasons before it answers may ask its catalogue entry
+        # for more room than the agent gives; it is never given less.
+        need = catalog.model_budget(self.chat, "answer_tokens")
+        if need > spec.answer_tokens:
+            spec = dataclasses.replace(spec, answer_tokens=need)
         self.spec = spec
         self.setting = setting
-        self.chat = setting.chat
         self.library = setting.library
         self.person = setting.person
         self.workspace = workspace

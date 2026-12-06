@@ -18,14 +18,29 @@
 # - That split needs fit.py's 2 GB margin. At llama-fit-params' own 1 GB
 #   it put the experts of blocks 2 on on the CPU instead (-ngl 49), and the
 #   model read at 252 tok/s and wrote at 14, though the card was empty.
-# - The benchmark at effort minimal: 26 to 28 of 29 over three runs, 1,016 s
-#   on this split (the 35B: 28 in 1,010 s). It misses bronze-age (answers
-#   from a partial library page) and at times bleach-supply (a 5 ml
-#   teaspoon). The agents' cases: 27 of 32; garden-planner passed 1 of 4.
-# - Effort none, minimal and low scored alike on five cases; minimal was the
-#   quickest. Reasoning never filled the 1,500-token answer budget. It does
-#   fill the 80 tokens of the search rewrite, so questions are searched as
-#   asked rather than by their subjects.
+# - Effort, chosen for accuracy first. On five cases (bowline,
+#   water-bleach-dose, bronze-age, canning-beans, bleach-drum) with room to
+#   answer: minimal 4 (220 s), medium 3 (462 s), high 4 (1,020 s), xhigh 1
+#   (1,458 s); none, minimal and low had tied at 4 earlier. On minimal's
+#   misses, high passed first-72-hours 1 of 3 and winter-food 0 of 3, and
+#   xhigh neither: on planning questions they reason in circles, and 7 of 16
+#   runs reasoned through 8,192 tokens (5 to 9 minutes) and said nothing.
+#   An empty answer after nine minutes is the worst outcome, so: minimal.
+# - At high and xhigh a 1,500-token answer was used up by reasoning before
+#   the first word, and the 80-token search rewrite always is, even at
+#   minimal (the question was then searched as typed). Hence answer_tokens
+#   and rewrite_tokens below. At minimal the most used was 1,015 tokens for
+#   an answer and 383 for a rewrite; the budgets leave room for a spike.
+# - The benchmark at minimal with those budgets: 26 and 27 of 29, 1,260 s and
+#   1,361 s (the 35B: 28 in 1,010 s). The misses are strict checks on sound
+#   answers: bronze-age (says the library has nothing, then cites a page on
+#   dates), first-72-hours (works out 12 gallons with the calculator) and
+#   winter-food (steps as bold headings, which the step count misses).
+#   Earlier runs at 80 rewrite tokens: 26 to 28. The agents' cases: 29 of 32
+#   (garden-planner 3 of 4, clinic and power-keeper 2 of 3), 2,036 s.
+# - Where a benchmark run's time goes: writing 41%, reading prompts 26%,
+#   reasoning 17% (most of it in the search rewrite), the CPU reranker 14%.
+#   It writes as many tokens as the 35B but at half the speed.
 #
 # IQ4_NL from ggml-org rather than Unsloth's NVFP4: those need the loop-slot
 # scale fix (llama.cpp PR 32704) and were wrong on loop passes 2-3. Nothing
@@ -45,26 +60,28 @@ urls = [
 ]
 requires = { system_ram_mb = 24000 }
 # Reasoning cannot be switched off (Museion's enable_thinking=false does
-# nothing to this template); its effort is set instead, to the lowest that
-# answered as well. The offload split is fitted per machine, as for Qwen.
+# nothing to this template); its effort is set instead, to the one that
+# answered best (above). The offload split is fitted per machine, as for Qwen.
 server_args = [
   "--ctx-size",
   "32768",
   "--chat-template-kwargs",
   '{"reasoning_effort":"minimal"}',
 ]
+# Its reasoning comes out of these, so it gets more than other models.
+answer_tokens = 3072
+rewrite_tokens = 768
 license = { name = "Apache-2.0", attribution = "Thinking Machines Lab; GGUF quantisation by ggml-org" }
 
 # What the model chooser in set-up and Settings says about it.
 summary = "An alternative to Qwen from Thinking Machines, a little smaller. It thinks briefly before each answer, and it is worth having for a second opinion from a different model."
 good_for = [
   "Close to Qwen on Museion's benchmark when tested in December 2026: 26 to 28 of 29",
-  "Runs the agents; 27 of their 32 test cases passed",
+  "Runs the agents; 29 of their 32 test cases passed",
 ]
 limits = [
-  "Writes at about half Qwen's speed on a 12 GB card",
-  "The garden planner did poorly with it: 1 of 4 test cases",
+  "Writes at about half Qwen's speed on a 12 GB card: a benchmark question takes about 45 seconds, against Qwen's 35",
   "Not yet tried with Edit Museion for changing Museion's own code",
   "Needs 24 GB of system memory as well as the graphics card",
 ]
-speed = "Measured on an RTX 3060 (12 GB): reads about 470 tokens a second and writes about 26."
+speed = "Measured on an RTX 3060 (12 GB): reads about 450 tokens a second and writes about 25 (Qwen 35B: about 45)."
