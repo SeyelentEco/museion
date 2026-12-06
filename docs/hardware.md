@@ -32,6 +32,7 @@ show this for the computer you are sitting at. In short:
 | Qwen3 4B | 2.3 GB | Any computer, no graphics card needed | Answer from the library with citations; the librarian and ration scaler agents | Run the other agents; change Museion's code with Edit Museion; reason as well as the big ones |
 | Qwen3.6 35B-A3B Q4 (recommended from 8 GB cards up) | 21 GB | Graphics card with 8 GB + 24 GB system memory, or a Mac with 32 GB | Everything: every agent, 28 of 29 on the benchmark, edits Museion's code offline | — |
 | Gemma 4 26B-A4B Q4 | 16 GB | The same | Every agent; tied Qwen on the benchmark | Match Qwen's speed on a 12 GB card; not yet tried with Edit Museion |
+| Inkling 2 Mini IQ4_NL | 17.6 GB | The same | Every agent but the garden planner well; 26 to 28 of 29 on the benchmark | Match Qwen's speed (about half on a 12 GB card); not yet tried with Edit Museion |
 | Qwen3.6 35B-A3B Q8 | 34 GB | Graphics card with 32 GB, or a Mac with 64 GB | Everything, slightly better | Run well on less |
 
 Two pieces of advice the chooser gives:
@@ -132,6 +133,19 @@ Gemma cited slightly more and wrote slightly less. Qwen finished in 1,081 s, Gem
 Qwen's prompt speed and about three-quarters of its generation speed (3.8B active
 parameters against 3B). Qwen stays the tier's default; Gemma is in the catalogue as the
 alternative, and the Evals tab compares them on any library.
+
+## Inkling 2 Mini, measured against Qwen
+
+Thinking Machines' looped mixture-of-experts: 26.4B parameters, 3.4B active, but the
+middle 12 of its 24 layers run three times per token. It needs llama.cpp b13002 or later
+(earlier builds gave garbage on CUDA past about 100 prompt tokens and could not parse its
+tool calls). On an RTX 3060 with the fit's split it reads prompts at 473 tok/s and writes
+at 26 (Qwen: 486 / 46), and scored 26 to 28 of 29 over three benchmark runs at reasoning
+effort `minimal` (1,016 s against Qwen's 1,010 s). It misses bronze-age (answers from a
+partial library page) and at times bleach-supply. The agents' cases: 27 of 32, with the
+garden planner weakest (1 of 4). Its reasoning cannot be switched off; the model file sets
+the effort instead. Qwen stays the default; Inkling is in the catalogue as a second
+opinion. Details are in `models/inkling-2-mini-iq4.toml`.
 
 ## Settings that are not negotiable
 
