@@ -19,15 +19,13 @@ Run `python -m museion <command> --help` for each command's options.
 from __future__ import annotations
 
 import argparse
-import contextlib
-import io
 import sqlite3
 import sys
 from contextlib import closing
 from pathlib import Path
 
 from museion import (agent_cli, app, appstate, ask, calc, catalog_cli, climate_cli, drive_cli, evals, fit, hardware,
-                     indexer, map_cli, model_choice, retrieval_eval, tools, tuning, upgrade_cli)
+                     indexer, map_cli, model_choice, retrieval_cli, tools, tuning, upgrade_cli)
 from museion.appstate import UiError
 from museion.index import Index
 from museion.kiwix import Kiwix, book_id_from_filename
@@ -148,14 +146,7 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("--results", help="folder to save the run in (default: evals/ beside the index)")
     c.set_defaults(run=cmd_eval)
 
-    c = commands.add_parser("retrieval-eval", parents=[where, servers],
-                            help="check retrieval against evals/retrieval.toml, without the chat model")
-    c.add_argument("--mode", choices=["search", "gather"],
-                   help="search (keyword only) or gather (with the reranker); default gather if the reranker answers")
-    c.add_argument("--limit", type=int, default=8, help="passages searched per question (default 8)")
-    c.add_argument("--verbose", action="store_true", help="show the top passages for every case")
-    c.set_defaults(run=cmd_retrieval_eval)
-
+    retrieval_cli.add_parser(commands, where, servers)
     agent_cli.add_parser(commands, where, servers)
 
     c = commands.add_parser("status", parents=[where], help="what the index holds")
@@ -361,47 +352,6 @@ def cmd_eval(args) -> None:
         run = run_benchmark(args, index)
     path = evals.save_run(Path(args.results) if args.results else db.parent / "evals", run)
     print(f"\nSaved {path}\n")
-
-
-def cmd_retrieval_eval(args) -> None:
-    """Score what search (or gather) prints for each case in
-    evals/retrieval.toml. Exits 1 if any case fails."""
-    cases = retrieval_eval.cases()
-    mode = args.mode or ("gather" if not args.no_rerank and Llama(args.reranker).is_up() else "search")
-    db = db_path(args)
-    print(f"\nRetrieval check: {len(cases)} cases against {db}")
-    print("Mode: gather (retrieval and reranking)\n" if mode == "gather"
-          else "Mode: search (keyword retrieval only; no reranker)\n")
-
-    def output(question: str, limit: int) -> str:
-        buffer = io.StringIO()
-        words = question.split()
-        run_args = argparse.Namespace(**{**vars(args), "query": words, "question": words, "limit": limit})
-        with contextlib.redirect_stdout(buffer):
-            try:
-                (cmd_gather if mode == "gather" else cmd_search)(run_args)
-            except EXPECTED_ERRORS as e:
-                print(f"ERROR: {e}")
-        return buffer.getvalue()
-
-    failed = []
-    for case in cases:
-        if case.needs_rerank and mode != "gather":
-            print(f"  SKIP  {case.question}\n        needs a reranker; start one to run this case\n")
-            continue
-        ok, detail = retrieval_eval.score(case, output(case.question, args.limit))
-        print(f"  {'PASS' if ok else 'FAIL'}  {case.question}\n        {detail}")
-        if not ok or args.verbose:
-            print(f"        ({' '.join(case.why.split())})")
-        if args.verbose:
-            print("".join(f"        {line}\n" for line in output(case.question, 3).strip().splitlines()))
-        print()
-        if not ok:
-            failed.append(case.question)
-    print(f"{len(cases) - len(failed)}/{len(cases)} passed (skipped cases count as passed)\n")
-    if failed:
-        print("Failed:\n" + "".join(f"  {q}\n" for q in failed))
-        sys.exit(1)
 
 
 def run_benchmark(args, index: Index) -> evals.Run:
