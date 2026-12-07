@@ -16,6 +16,7 @@ Every function reads the files afresh, so an edit shows at once.
 from __future__ import annotations
 
 import platform as _platform
+import re
 import sys
 import tomllib
 from dataclasses import MISSING, dataclass, field, fields
@@ -103,6 +104,13 @@ class Model:
     good_for: list[str] = field(default_factory=list)
     limits: list[str] = field(default_factory=list)
     speed: str = ""
+    # Tokens an answer and the search rewrite may use with this model, when it
+    # needs more than every agent gives (0: no more). A model that reasons
+    # before it writes spends them before its first word, and one that runs
+    # out returns nothing at all: Inkling at effort "high" did that on a
+    # 1,500-token answer.
+    answer_tokens: int = 0
+    rewrite_tokens: int = 0
 
 
 @dataclass
@@ -243,6 +251,18 @@ def chat_model_for(tier: str, system_ram_mb: int) -> Model | None:
             return pick
         i -= 1
     return None
+
+
+def model_budget(chat, name: str) -> int:
+    """A token budget ("answer_tokens" or "rewrite_tokens") that the loaded
+    chat model's catalogue entry asks for, or 0. The model is found by the file
+    name its server reports, which llama-server gives as the whole path."""
+    try:
+        loaded = re.split(r"[\\/]", chat.model_id())[-1].lower()
+        model = next((m for m in models() if m.role == "chat" and m.filename.lower() == loaded), None)
+    except Exception:  # noqa: BLE001 -- no server or no catalogue: the agent's own budget stands
+        return 0
+    return getattr(model, name, 0) if model else 0
 
 
 def reranker_model() -> Model | None:
