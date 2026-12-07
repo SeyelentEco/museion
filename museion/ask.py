@@ -289,8 +289,12 @@ class Asker:
             context += f"Earlier question: {x.question.strip()}\n"
         context += f"Question: {question.strip()}\nSearches:"
         messages = [llama.system(self.tuning.rewrite_prompt), llama.user(context)]
+        # On the server's side slot, so the answer's prompt stays cached (see
+        # llama.Llama.side); a chat client without one is used as it is.
+        side = getattr(self.chat, "side", None)
         try:
-            text = self.chat.chat(messages, 80)
+            chat = side() if side else self.chat
+            text = chat.chat(messages, 80)
         except (OSError, RuntimeError) as e:
             print(f"  (search rewrite unavailable: {e})", file=sys.stderr)
             return []

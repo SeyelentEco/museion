@@ -50,6 +50,21 @@ class TurnTest(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "returned nothing"):
             self.client.turn([llama.user("x")])
 
+    def test_one_slot_names_none(self):
+        self.fake.chunks = [text("ok")]
+        self.client.turn([llama.user("x")])
+        self.assertNotIn("id_slot", self.fake.requests[0])
+        self.assertIs(self.client.side(), self.client)
+
+    def test_with_two_slots_the_side_requests_keep_out_of_the_conversations(self):
+        self.fake.props = {"total_slots": 2}
+        self.fake.chunks = [text("ok")]
+        self.client.turn([llama.user("the question")])
+        self.client.side().chat([llama.user("the rewrite")])
+        conversation, rewrite = self.fake.requests
+        self.assertEqual(conversation["id_slot"], 0)
+        self.assertEqual(rewrite["id_slot"], 1)
+
     def test_tools_make_it_greedy_and_thinking_is_off(self):
         self.fake.chunks = [text("ok")]
         self.client.turn([llama.user("x")], tools=[llama.tool("calculate", "", {})])

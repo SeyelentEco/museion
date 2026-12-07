@@ -1,7 +1,8 @@
 """Client for the llama-server helper.
 
 Two roles, usually two processes: a chat model holding most of the VRAM, and
-a small reranker on CPU so it does not compete for it.
+a small reranker beside it (on the card when the chat model's split left
+room for it; see services.reranker_layers).
 
 Messages and tool calls are plain dicts in the OpenAI shape llama-server
 speaks, e.g. {"role": "user", "content": "..."}, so what is sent is exactly
@@ -58,12 +59,43 @@ class Turn:
 
 
 class Llama:
-    def __init__(self, base: str, timeout: float = 600.0) -> None:
+    def __init__(self, base: str, timeout: float = 600.0, slot: int | None = None) -> None:
         self.base = base.rstrip("/")
         # Generous, because generating a long answer on a slow machine takes
         # minutes. Probes that only ask "are you there?" use their own short
         # timeout (model_id).
         self.timeout = timeout
+        # The server slot requests go to: None for the conversation's own,
+        # which is slot 0 on a server with more than one (see side()).
+        self.slot = slot
+        self._slots: int | None = None
+
+    def slots(self) -> int:
+        """How many slots the server has: conversations it keeps at once,
+        each with its own cached prompt. Asked once per client."""
+        if self._slots is None:
+            try:
+                with urllib.request.urlopen(f"{self.base}/props", timeout=4) as res:
+                    n = json.load(res).get("total_slots")
+            except (OSError, ValueError, AttributeError):
+                n = None
+            self._slots = n if isinstance(n, int) and n > 0 else 1
+        return self._slots
+
+    def side(self) -> Llama:
+        """A client for short requests on the side of a conversation -- the
+        search rewrite -- pinned to the server's last slot, so the slot the
+        conversation runs in keeps its prompt cached.
+
+        With one slot, the rewrite's own prompt replaced the conversation's,
+        and the server could not get the shared start back: the 35B is
+        partly recurrent, so a cached prompt is resumed only from a
+        checkpoint, and the server would not load a long cached conversation
+        to keep one-fifth of it. Every question re-read the ~1,100 tokens of
+        system prompt and tool list. On a server with one slot this is the
+        same client, as before."""
+        n = self.slots()
+        return Llama(self.base, self.timeout, slot=n - 1) if n > 1 else self
 
     def model_id(self) -> str:
         """Model id the server reports; raises if it is not answering.
@@ -125,6 +157,13 @@ class Llama:
         }
         if tools:
             request["tools"] = tools
+        # Pinned, on a server with more than one slot: the conversation to
+        # slot 0, where its prompt is cached, and one at a time as with a
+        # single slot -- two at once would share the card's speed and the
+        # one context between them.
+        slot = self.slot if self.slot is not None else (0 if self.slots() > 1 else None)
+        if slot is not None:
+            request["id_slot"] = slot
 
         out = Turn()
         with self._post("/v1/chat/completions", request, "chat completion request failed") as res:

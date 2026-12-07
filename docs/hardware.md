@@ -146,15 +146,35 @@ correct chat template.
 
 **`--flash-attn on`** — required for quantised KV to perform.
 
-**`--parallel 1`** — gives a single conversation the whole context window rather than
-splitting it across slots. Museion is a single-user desktop app.
+**`--parallel 2 --kv-unified --no-cache-idle-slots`** — two slots, one context pool. The
+conversation runs in one and the search rewrite in the other, so the rewrite no longer
+pushes the conversation's cached system prompt and tool list out: on Qwen3.6, which is
+partly recurrent, the server could not get that start back and re-read about 1,100 tokens
+on every question. The pool is shared, so the conversation still gets the whole context
+(without `--kv-unified` each slot got half), and `--no-cache-idle-slots` stops the server
+emptying the conversation's slot whenever the rewrite starts. Museion still sends one
+request at a time.
+
+**`-ub 2048`, measured into the fit** — the prompt is read in steps of 2048 tokens, not
+512. With the experts in system memory each step carries them to the card once, so the
+35B read 1,422 tokens a second instead of 704 on the 3060. The bigger step takes room on
+the card, so `llama-fit-params` measures the split with it (about three blocks' experts
+more on the CPU, writing about 8% slower), and the split's arguments carry `-ub`; a split
+measured before is measured again on the next start.
 
 ## The reranker
 
-A 0.6B cross-encoder reranks retrieval candidates. It runs **on CPU by default**, so it
-doesn't compete with the chat model for VRAM — 0.6B over 50 candidates costs a few seconds,
-which is worth far more than the recall it buys back. On cards with headroom it can be
-moved to the GPU.
+A 0.6B cross-encoder reranks retrieval candidates, about a hundred per question. It ran on
+the CPU at first, so as not to take memory from the chat model; on the 3060 that was 19
+passages a second and a fifth of every answer's time. It now runs **on the GPU** when the
+chat model's split was measured with it there (the fit starts it on the card first): 46
+passages a second for about 1 GB of the card. On a machine without a GPU, or beside a split
+measured before, it stays on the CPU.
+
+With the two slots and the bigger prompt step above, the benchmark on Qwen3.6 35B and the
+3060 (llama.cpp b13002, December 2026) went from 883, 960 and 842 s to 697, 666 and 629 s:
+26% less on average, 22% once the runs' differing answer lengths are allowed for. The
+scores were 27, 27, 27 of 29 before and 27, 27, 28 after.
 
 ## Shutting down cleanly
 

@@ -253,9 +253,8 @@ class Supervisor:
         """Start a llama-server instance.
 
         gpu_layers of 0 keeps a model on the CPU, which is how the reranker
-        is run: a 0.6B cross-encoder costs a couple of seconds there, and
-        that is a far better trade than taking VRAM away from the model
-        writing the answer."""
+        runs beside a chat model whose split did not leave room for it
+        (services.reranker_layers)."""
         if self.is_running(role):
             return
         if not model.is_file():
