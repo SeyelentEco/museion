@@ -35,6 +35,17 @@ MARGIN_MIB = 2048
 # which raises the context afterwards without measuring again.
 CONTEXT = 32768
 
+# Prompt tokens the chat model reads per step (-ub; llama.cpp's default is
+# 512). With the experts in system memory, each step carries them to the card
+# once, so fewer, bigger steps read faster: on the 3060 the 35B read 704
+# tokens a second at 512 and 1,422 at 2048. The bigger step needs more of the
+# card, so the fit is measured with it and moves about three blocks' experts
+# to the CPU, which writes about 8% slower; a benchmark run still came out 7%
+# faster, as Museion's prompts run to thousands of tokens of passages. It is
+# part of the fit's arguments, so a split measured without it keeps running
+# without it (services.fit_if_due measures again).
+UBATCH = 2048
+
 
 @dataclass(frozen=True)
 class Fit:
@@ -59,7 +70,8 @@ def fit_model(fit_exe: Path, model: Path, ctx: int) -> Fit:
     try:
         out = subprocess.run(
             [str(fit_exe), "-m", str(model), "-c", str(ctx),
-             "-fa", "on", "-ctk", "q8_0", "-ctv", "q8_0", "-fitt", str(MARGIN_MIB)],
+             "-fa", "on", "-ctk", "q8_0", "-ctv", "q8_0", "-fitt", str(MARGIN_MIB),
+             "-ub", str(UBATCH)],
             capture_output=True, stdin=subprocess.DEVNULL,
             creationflags=CREATE_NO_WINDOW if sys.platform == "win32" else 0,
         )
@@ -71,7 +83,9 @@ def fit_model(fit_exe: Path, model: Path, ctx: int) -> Fit:
         status = f"exit status: {out.returncode}" if out.returncode >= 0 else f"signal: {-out.returncode}"
         raise RuntimeError(f"llama-fit-params failed ({status}):\n" + "\n".join(err[-6:]))
 
-    return parse_fit_output(out.stdout.decode("utf-8", errors="replace"))
+    fitted = parse_fit_output(out.stdout.decode("utf-8", errors="replace"))
+    # The step size the split was measured for travels with it.
+    return Fit([*fitted.args, "-ub", str(UBATCH)], fitted.gpu_layers)
 
 
 def parse_fit_output(stdout: str) -> Fit:

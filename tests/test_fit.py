@@ -86,12 +86,14 @@ class FitModelTest(unittest.TestCase):
         f = self.run_fake("ok")
         self.assertEqual(self.args_file.read_text().split("\n"),
                          ["-c", "32768", "-fa", "on", "-ctk", "q8_0", "-ctv", "q8_0",
-                          "-fitt", str(fit.MARGIN_MIB)])
+                          "-fitt", str(fit.MARGIN_MIB), "-ub", str(fit.UBATCH)])
         # Room for what else is on the card: the default 1024 spilled.
         self.assertGreaterEqual(fit.MARGIN_MIB, 2048)
         self.assertEqual(f.gpu_layers, 41)
         self.assertEqual(f.args[:4], ["-c", "32768", "-ngl", "41"])
         self.assertEqual(f.args[5], r"blk\.15\.ffn_down.*=CPU,blk\.16\.ffn_(up|down)_exps=CPU")
+        # The step the split was measured for is run with it.
+        self.assertEqual(f.args[-2:], ["-ub", str(fit.UBATCH)])
 
     def test_a_failure_shows_the_end_of_stderr(self):
         with self.assertRaises(RuntimeError) as caught:

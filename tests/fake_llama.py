@@ -4,7 +4,8 @@ It answers /v1/chat/completions with a scripted stream of server-sent events
 and /v1/rerank with scripted scores, the same shapes the real server sends.
 Each test sets `FakeLlama.chunks` or `FakeLlama.rerank_scores` before calling,
 or `FakeLlama.script`, a list of chunk lists played one per chat request
-before falling back to `chunks`.
+before falling back to `chunks`. `FakeLlama.props` is what /props reports,
+such as {"total_slots": 2}.
 """
 
 import json
@@ -18,6 +19,7 @@ class FakeLlama:
         self.script: list[list[dict]] = []
         self.rerank_scores: list[float] = []
         self.requests: list[dict] = []
+        self.props: dict = {}
         fake = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -27,6 +29,8 @@ class FakeLlama:
             def do_GET(self):
                 if self.path == "/v1/models":
                     self._json({"data": [{"id": "fake-model.gguf"}]})
+                elif self.path == "/props":
+                    self._json(fake.props)
                 else:
                     self._json({"status": "ok"})
 

@@ -112,6 +112,45 @@ class MeasureFitTest(Settings):
         self.assertEqual(args, ["-c", "16384", "--temp", "0.7", "-ot", "new"])
         self.assertEqual(layers, 41)
 
+    def test_the_reranker_is_on_the_card_while_the_split_is_measured(self):
+        cfg = self.state.config()
+        cfg.reranker_model = self.dir / self.small.filename
+        cfg.chat_args = ["-c", "16384", "-ub", "512", "-ot", "old"]
+        measured = fit.Fit(["-c", str(fit.CONTEXT), "-ngl", "41", "-ot", "new", "-ub", "2048"], 41)
+        self.sup.is_running = lambda role: False
+        with mock.patch("museion.services.fit_exe", return_value=Path("fit")), \
+                mock.patch("museion.services.fit.fit_model", return_value=measured):
+            args, _, _ = services.measure_fit(self.state, cfg)
+        self.assertEqual(self.sup.calls, [("start", self.small.filename, services.RERANKER_GPU_LAYERS)])
+        # The old step goes with the old split.
+        self.assertEqual(args, ["-c", "16384", "-ot", "new", "-ub", "2048"])
+
+
+class RerankerPlaceTest(Settings):
+    def test_on_the_card_only_beside_a_split_measured_with_it_there(self):
+        cfg = self.state.config()
+        cfg.chat_gpu_layers = 41
+        cfg.chat_args = ["-c", "32768", "-ot", "split", "-ub", "2048"]
+        self.assertEqual(services.reranker_layers(cfg), services.RERANKER_GPU_LAYERS)
+        cfg.chat_args = ["-c", "32768", "-ot", "split"]  # measured before
+        self.assertEqual(services.reranker_layers(cfg), 0)
+        cfg.chat_args = ["--ctx-size", "32768"]  # never measured
+        self.assertEqual(services.reranker_layers(cfg), 0)
+        cfg.chat_args, cfg.chat_gpu_layers = ["-ub", "2048"], 0  # no card
+        self.assertEqual(services.reranker_layers(cfg), 0)
+
+    def test_a_split_measured_before_the_bigger_step_is_measured_again(self):
+        cfg = self.state.config()
+        cfg.chat_gpu_layers = 41
+        cfg.chat_args = ["-c", "32768", "-ot", "split"]
+        with mock.patch.object(services, "measure_fit", return_value=(["-c", "32768", "-ot", "new", "-ub", "2048"], 40, "ok")):
+            services.fit_if_due(self.state, cfg, lambda message: None)
+        self.assertEqual(cfg.chat_args[-2:], ["-ub", "2048"])
+        self.assertEqual(cfg.chat_gpu_layers, 40)
+        with mock.patch.object(services, "measure_fit") as again:
+            services.fit_if_due(self.state, cfg, lambda message: None)
+        again.assert_not_called()
+
 
 class StartServicesTest(Settings):
     def test_a_reranker_that_will_not_start_does_not_stop_the_chat_model(self):

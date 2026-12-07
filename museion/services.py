@@ -22,14 +22,27 @@ KIWIX_HEALTH = "/catalog/v2/entries"
 LLAMA_HEALTH = "/v1/models"
 
 # The reranker's settings. A cross-encoder reads the question and a passage
-# together, so the batch must hold both whole.
+# together, so the batch must hold both whole. 4096 of context is room for
+# four passages at once; 8192 cost half a gigabyte more of the graphics card
+# and ranked no faster.
 RERANKER_ARGS = ["--reranking", "--pooling", "rank", "--batch-size", "2048",
-                 "--ubatch-size", "2048", "--ctx-size", "8192"]
+                 "--ubatch-size", "2048", "--ctx-size", "4096"]
+
+# Layers of the reranker on the graphics card when it shares one with the
+# chat model: all of them.
+RERANKER_GPU_LAYERS = 99
 
 # Flags the chat model always runs with, on top of its own: tool calling
 # needs the model's own chat template (--jinja), and the KV cache is q8_0
-# because harsher quantisation degrades tool calling.
-CHAT_FLAGS = ["--flash-attn", "on", "--jinja", "--parallel", "1",
+# because harsher quantisation degrades tool calling. Two slots: the
+# conversation's, and one for the search rewrite so it does not push the
+# conversation's cached prompt out (llama.Llama.side); the context is one
+# pool both draw on (--kv-unified), so each still gets all of it -- without
+# it each slot got half. With one pool the server also empties a slot that
+# sits idle when the other starts work, unless told not to
+# (--no-cache-idle-slots): the rewrite emptied the conversation's slot, and
+# the second slot saved nothing.
+CHAT_FLAGS = ["--flash-attn", "on", "--jinja", "--parallel", "2", "--kv-unified", "--no-cache-idle-slots",
               "--cache-type-k", "q8_0", "--cache-type-v", "q8_0"]
 
 
@@ -76,33 +89,57 @@ def start_services(state: AppState) -> None:
         sup.start_kiwix(cfg.kiwix_exe, cfg.content_dirs(), cfg.kiwix_port)
         sup.wait_ready(KIWIX, kiwix_health, 60)
 
-    reranker_health = local(cfg.reranker_port) + LLAMA_HEALTH
-    started = sup.started_with(RERANKER)
-    if started and (not cfg.reranker_model or
-                    started != llama_args(cfg.llama_exe, cfg.reranker_model, cfg.reranker_port, 0, RERANKER_ARGS)):
-        sup.stop(RERANKER)
-    if cfg.reranker_model:
-        if sup.adopt(RERANKER, cfg.reranker_port, reranker_health, cfg.reranker_model):
-            say("Reranker already running; using it.")
-        else:
-            say("Starting the reranker…")
-            try:
-                # GPU layers deliberately 0: on a 12 GB card the chat model
-                # wants all of it, and this costs only seconds on CPU.
-                sup.start_llama(RERANKER, cfg.llama_exe, cfg.reranker_model, cfg.reranker_port, 0, RERANKER_ARGS)
-                sup.wait_ready(RERANKER, reranker_health, 180)
-            except (RuntimeError, OSError) as e:
-                # The reranker sharpens answers; it is not needed for one.
-                # Failing here kept the chat model from starting at all.
-                sup.stop(RERANKER)
-                say(f"The reranker did not start ({e}). Answering without it.")
-
     if not cfg.chat_model:
         raise UiError("no chat model configured")
+    # The fit first: it starts the reranker where it will run, on the card,
+    # so the split leaves room for it (measure_fit).
     fit_if_due(state, cfg, say)
+    start_reranker(state, cfg, reranker_layers(cfg), say)
     say("Loading the chat model — this can take a few minutes…")
     start_chat(state, cfg, cfg.chat_model, cfg.chat_args, cfg.chat_gpu_layers)
     say("Ready.")
+
+
+def reranker_layers(cfg: Config) -> int:
+    """Where the reranker runs: on the graphics card beside a chat model
+    whose split was measured with it there, on the CPU otherwise.
+
+    It used to run on the CPU so as not to take the card from the chat
+    model. On the 3060 that cost a fifth of every answer: 19 passages a
+    second, about a hundred per question. On the card it ranks 46 a second
+    for about 1 GB, and the split measured around it moves two or three
+    blocks' experts to the CPU; a benchmark run came out 12% faster for it.
+    A split measured since has the bigger prompt step in its arguments
+    (fit.UBATCH), and only such a split was measured with the reranker on
+    the card: beside an older one, or a model never measured, it would push
+    the chat model out of the card's memory, and that is five times slower."""
+    return RERANKER_GPU_LAYERS if cfg.chat_gpu_layers != 0 and "-ub" in cfg.chat_args else 0
+
+
+def start_reranker(state: AppState, cfg: Config, layers: int, say: Callable[[str], None]) -> None:
+    """Bring up the reranker with `layers` on the graphics card, restarting
+    one of ours that runs with others. Not starting is said, not raised:
+    the reranker sharpens answers, it is not needed for one, and failing
+    here kept the chat model from starting at all."""
+    sup = state.supervisor
+    health = local(cfg.reranker_port) + LLAMA_HEALTH
+    started = sup.started_with(RERANKER)
+    if started and (not cfg.reranker_model or
+                    started != llama_args(cfg.llama_exe, cfg.reranker_model, cfg.reranker_port, layers, RERANKER_ARGS)):
+        sup.stop(RERANKER)
+        time.sleep(1)
+    if not cfg.reranker_model:
+        return
+    if sup.adopt(RERANKER, cfg.reranker_port, health, cfg.reranker_model):
+        say("Reranker already running; using it.")
+        return
+    say("Starting the reranker…")
+    try:
+        sup.start_llama(RERANKER, cfg.llama_exe, cfg.reranker_model, cfg.reranker_port, layers, RERANKER_ARGS)
+        sup.wait_ready(RERANKER, health, 180)
+    except (RuntimeError, OSError) as e:
+        sup.stop(RERANKER)
+        say(f"The reranker did not start ({e}). Answering without it.")
 
 
 def fit_if_due(state: AppState, cfg: Config, say: Callable[[str], None]) -> None:
@@ -110,10 +147,13 @@ def fit_if_due(state: AppState, cfg: Config, say: Callable[[str], None]) -> None
     with a chat model chosen since the last measurement: measure the split
     now, before it loads, and keep the result in `cfg` and this computer's
     profile. A failed measurement is said and the defaults are used; it is
-    tried again next time."""
-    if not (state.fit_due() and cfg.chat_gpu_layers != 0):
+    tried again next time. A split measured before Museion read prompts in
+    bigger steps (fit.UBATCH) is measured again, on a drive or not: it was
+    sized for the smaller step and keeps it until then."""
+    stale = "-ot" in cfg.chat_args and "-ub" not in cfg.chat_args
+    if not ((state.fit_due() or stale) and cfg.chat_gpu_layers != 0):
         return
-    say("Measuring the chat model against this computer's GPU (first run, or a new model)…")
+    say("Measuring the chat model against this computer's GPU (first run, a new model, or a new Museion)…")
     try:
         args, layers, message = measure_fit(state, cfg)
         cfg.chat_args = args
@@ -260,6 +300,12 @@ def measure_fit(state: AppState, cfg: Config) -> tuple[list[str], int | None, st
     if state.supervisor.is_running(CHAT):
         state.supervisor.stop(CHAT)
         time.sleep(2)
+    # And the reranker is put where it runs beside a measured split, on the
+    # card (reranker_layers), so the split leaves room for it. Measured
+    # without it there -- set-up fits before anything is started -- the
+    # split took the reranker's gigabyte too.
+    if cfg.chat_gpu_layers != 0:
+        start_reranker(state, cfg, RERANKER_GPU_LAYERS, lambda message: None)
     result = fit.fit_model(exe, cfg.chat_model, max(ctx, fit.CONTEXT))
 
     # Keep any arguments the person added, replace the fitted ones. The fit's
@@ -270,7 +316,7 @@ def measure_fit(state: AppState, cfg: Config) -> tuple[list[str], int | None, st
         if skip:
             skip = False
             continue
-        if a in ("--ctx-size", "-c", "-ngl", "--n-gpu-layers", "-ot"):
+        if a in ("--ctx-size", "-c", "-ngl", "--n-gpu-layers", "-ot", "-ub", "--ubatch-size"):
             skip = True
             continue
         args.append(a)

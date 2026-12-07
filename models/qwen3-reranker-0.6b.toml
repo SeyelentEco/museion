@@ -5,10 +5,10 @@
 # candidate passage against the actual question and scores relevance, which is
 # what fixes keyword search's weakness at paraphrase.
 #
-# Runs on CPU by default. On a 12 GB card the chat model wants essentially all
-# of the VRAM, and a 0.6B cross-encoder over ~40 candidates costs a couple of
-# seconds on CPU -- a good trade for not competing with the model generating
-# the answer.
+# Runs on the GPU beside a chat model whose split was measured with it there,
+# on the CPU otherwise (services.reranker_layers). On the CPU it was a fifth of
+# every answer's time: about a hundred candidates a question at 19 a second,
+# against 46 on an RTX 3060, for about 1 GB of the card.
 #
 # ggml-org's own conversion is used deliberately: community GGUF conversions of
 # Qwen3-Reranker are widely reported to emit near-zero scores (~4.5e-23),
