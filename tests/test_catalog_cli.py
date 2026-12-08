@@ -54,6 +54,19 @@ class FetchTest(unittest.TestCase):
         self.assertIn("already here, checked", printed)
         self.assertIn("0 downloaded, 1 already here", printed)
 
+    def test_a_model_in_parts_fetches_every_part(self):
+        one, two = b"first part " * 100, b"second part " * 100
+        self.server.files.update({"/m-1.gguf": one, "/m-2.gguf": two})
+        model = catalog.Model("m", "M", "chat", "m-1.gguf", len(one), hashlib.sha256(one).hexdigest(),
+                              [f"{self.server.url}/m-1.gguf"],
+                              parts=[catalog.Part("m-2.gguf", len(two), hashlib.sha256(two).hexdigest(),
+                                                  [f"{self.server.url}/m-2.gguf"])])
+        with mock.patch.object(catalog_cli, "items", lambda id: ("Model: M", [model])):
+            printed, code = run("fetch", "m", "--dest", str(self.library))
+        self.assertEqual(code, 0, printed)
+        self.assertEqual(((self.library / "m-1.gguf").read_bytes(), (self.library / "m-2.gguf").read_bytes()), (one, two))
+        self.assertIn("2 downloaded", printed)
+
     def test_when_every_mirror_fails_the_torrent_is_offered_for_the_persons_own_client(self):
         self.server.files.clear()
         printed, code = run("fetch", "x", "--dest", str(self.library))

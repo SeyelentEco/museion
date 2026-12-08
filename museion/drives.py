@@ -18,7 +18,7 @@ def prepare_options(state: AppState) -> dict:
     for b in catalog.bundles():
         _, sources = catalog.bundle(b.id)
         bundles.append({"id": b.id, "title": b.title, "size_bytes": sum(s.size_bytes for s in sources)})
-    models = [{"id": m.id, "title": m.title, "size_bytes": m.size_bytes, "tiers": m.tiers}
+    models = [{"id": m.id, "title": m.title, "size_bytes": m.total_bytes, "tiers": m.tiers}
               for m in catalog.models() if m.role == "chat"]
     # opencode and the ripgrep it searches with, carried together.
     picked = [catalog.tool_variant_named(t, "cpu") for t in catalog.drive_tools() if t.id in ("opencode", "ripgrep")]

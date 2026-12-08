@@ -254,12 +254,12 @@ def adapt(cfg: Config, hw: hardware.Hardware, root: Path) -> MachineProfile:
     models_dir = cfg.models_dir or root / "models"
     reranker = catalog.reranker_model()
     present = [m for m in catalog.models()
-               if (models_dir / m.filename).exists() and (reranker is None or m.id != reranker.id)]
+               if all((models_dir / f.filename).exists() for f in m.files()) and (reranker is None or m.id != reranker.id)]
     pick = catalog.chat_model_for(hw.tier, hw.system_ram_mb)
     if pick is None or pick not in present:
         allowed = hardware.TIERS[:hardware.TIERS.index(hw.tier) + 1]
         runnable = [m for m in present if any(t in allowed for t in m.tiers)]
-        pick = max(runnable, key=lambda m: m.size_bytes, default=None)
+        pick = max(runnable, key=lambda m: m.total_bytes, default=None)
     if pick is not None:
         cfg.chat_model = models_dir / pick.filename
         cfg.chat_args = list(pick.server_args)

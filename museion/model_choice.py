@@ -100,7 +100,7 @@ def on_disk(folder: Path | None, model: catalog.Model) -> bool:
     if folder is None:
         return False
     try:
-        return (folder / model.filename).stat().st_size == model.size_bytes
+        return all((folder / f.filename).stat().st_size == f.size_bytes for f in model.files())
     except OSError:
         return False
 
@@ -130,25 +130,25 @@ def model_choices(state: AppState, models_dir: str | None = None) -> dict:
     overrides = agents.override_dir(state.tuning_path)
     chats = [m for m in catalog.models() if m.role == "chat"]
     out = []
-    for m in sorted(chats, key=lambda m: (hardware.TIERS.index(least_tier(m)), not m.preferred, m.size_bytes)):
+    for m in sorted(chats, key=lambda m: (hardware.TIERS.index(least_tier(m)), not m.preferred, m.total_bytes)):
         too_small = fit(m, hw)
         present = on_disk(folder, m)
         runs, not_runs = helpers(agent_tier(hw.tier, Path(m.filename)), overrides)
         out.append({
-            "id": m.id, "title": m.title, "size_bytes": m.size_bytes,
+            "id": m.id, "title": m.title, "size_bytes": m.total_bytes,
             "summary": m.summary, "good_for": m.good_for, "limits": m.limits, "speed": m.speed,
             "needs": NEEDS[least_tier(m)],
             "recommended": recommended is not None and m.id == recommended.id,
             "fits": too_small is None, "why_not": too_small,
             "on_disk": present,
-            "no_room": not present and free is not None and m.size_bytes > free,
+            "no_room": not present and free is not None and m.total_bytes > free,
             # A fresh release names a model in its settings before any is
             # downloaded: "in use" means the file is there.
             "current": cfg.chat_model is not None and cfg.chat_model.name == m.filename and cfg.chat_model.is_file(),
             "helpers_run": runs, "helpers_not": not_runs,
         })
     reranker = catalog.reranker_model()
-    smallest = min(chats, key=lambda m: m.size_bytes) if chats else None
+    smallest = min(chats, key=lambda m: m.total_bytes) if chats else None
     return {
         "machine": describe_machine(hw),
         "tier": hw.tier,
