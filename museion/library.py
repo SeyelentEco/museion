@@ -58,7 +58,7 @@ def setup_plan(state: AppState) -> dict:
     reranker = catalog.reranker_model()
     return {
         "hardware": describe_hardware(hw),
-        "chat_model": plan_item(chat.id, chat.title, chat.size_bytes) if chat else None,
+        "chat_model": plan_item(chat.id, chat.title, chat.total_bytes) if chat else None,
         "reranker": plan_item(reranker.id, reranker.title, reranker.size_bytes) if reranker else None,
         "tools": [plan_item(key, name, size) for name, key, size in tools.plan(hw.accelerator)],
         "bundles": bundle_items(),
@@ -142,11 +142,16 @@ def fetch_model(state: AppState, id: str, dest: str) -> str:
         raise UiError(f"no model {id!r} in the catalogue")
     folder = Path(dest)
     target = folder / model.filename
-    if not download.is_verified(target, model.size_bytes, model.sha256):
-        download.download_verified(
-            download.Spec(model.urls, target, model.size_bytes, model.sha256),
-            lambda p: progress(state, model.id, p.received, p.total, "resuming" if p.resuming else ""),
-        )
+    # A model in parts shows as one download: the bar counts every part's
+    # bytes against the whole.
+    done, total = 0, model.total_bytes
+    for part in model.files():
+        if not download.is_verified(folder / part.filename, part.size_bytes, part.sha256):
+            download.download_verified(
+                download.Spec(part.urls, folder / part.filename, part.size_bytes, part.sha256),
+                lambda p, done=done: progress(state, model.id, done + p.received, total, "resuming" if p.resuming else ""),
+            )
+        done += part.size_bytes
     cfg = state.config()
     cfg.models_dir = folder
     if model.role == "reranker":

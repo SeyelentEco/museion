@@ -127,7 +127,7 @@ def estimate(plan: Plan) -> Estimate:
     for s in [] if plan.skeleton else sources:
         add(s.title, s.size_bytes, has_size(root / "library" / s.filename, s.size_bytes))
     for m in [] if plan.skeleton else selected_models(plan):
-        add(m.title, m.size_bytes, has_size(root / "models" / m.filename, m.size_bytes))
+        add(m.title, m.total_bytes, all(has_size(root / "models" / f.filename, f.size_bytes) for f in m.files()))
     for t in catalog.tools():
         if t.name == "llama.cpp":
             for a in plan.accelerators:
@@ -267,7 +267,8 @@ def run(plan: Plan, report: Callable[[Progress], None] = lambda p: None) -> Path
     report(Progress(PHASE, "Models"))
     chosen = selected_models(plan)
     for m in [] if plan.skeleton else chosen:
-        fetch_verified(m.title, m.urls, models / m.filename, m.size_bytes, m.sha256, report)
+        for f in m.files():
+            fetch_verified(m.title, f.urls, models / f.filename, f.size_bytes, f.sha256, report)
 
     report(Progress(PHASE, "Archives"))
     bundle, sources = catalog.bundle(plan.bundle)
@@ -403,7 +404,7 @@ def write_config(root: Path, plan: Plan, chosen: list[catalog.Model]) -> None:
     chats = [m for m in chosen if m.role == "chat"]
     # A skeleton names the catalogue's smallest chat model so the first run's
     # set-up knows what to fetch; nothing is on the drive yet.
-    chat = min(chats or [m for m in catalog.models() if m.role == "chat"], key=lambda m: m.size_bytes)
+    chat = min(chats or [m for m in catalog.models() if m.role == "chat"], key=lambda m: m.total_bytes)
     reranker = next((m for m in chosen if m.role != "chat"), None)
     cfg = Config(
         library_dir=root / "library",

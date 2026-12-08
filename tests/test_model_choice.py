@@ -1,5 +1,6 @@
 """The model chooser: what fits which computer, and what it is told."""
 
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -110,6 +111,16 @@ class Choices(unittest.TestCase):
                 f.truncate(small.size_bytes)  # sparse: the size without the bytes
             got = model_choice.model_choices(state, str(folder))
         self.assertTrue(next(m for m in got["models"] if m["id"] == small.id)["on_disk"])
+
+    def test_a_model_in_parts_is_on_disk_only_with_every_part(self):
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder, True)
+        two = catalog.Model("m", "M", "chat", "m-1.gguf", 3, "0" * 64, [],
+                            parts=[catalog.Part("m-2.gguf", 4, "1" * 64, [])])
+        (folder / "m-1.gguf").write_bytes(b"abc")
+        self.assertFalse(model_choice.on_disk(folder, two))
+        (folder / "m-2.gguf").write_bytes(b"abcd")
+        self.assertTrue(model_choice.on_disk(folder, two))
 
     def test_a_model_only_named_in_settings_is_not_in_use(self):
         # A fresh release names the small model before any is downloaded.

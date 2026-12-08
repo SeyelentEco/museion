@@ -79,6 +79,8 @@ def cmd_fetch(args) -> None:
     if not args.id or not args.dest:
         raise ValueError("say what to fetch and where: fetch <id> --dest <folder> (or fetch --list)")
     what, wanted = items(args.id)
+    # A model published in parts is fetched part by part.
+    wanted = [f for i in wanted for f in (i.files() if isinstance(i, catalog.Model) else [i])]
     dest: Path = args.dest
     print(f"\n{what}\nInto:  {dest}\nSize:  {gb(sum(i.size_bytes for i in wanted))} in {len(wanted)} file(s)\n")
     fetched = present = 0
@@ -110,7 +112,7 @@ def cmd_fetch(args) -> None:
                     print(f"    magnet:  {item.short_magnet()}", file=sys.stderr)
                 print(f"  Download it with your own client, put {item.filename} in {dest}, then run\n"
                       f"    python -m museion verify --library {dest} {item.id}", file=sys.stderr)
-            raise RuntimeError(f"{item.id} could not be fetched") from None
+            raise RuntimeError(f"{getattr(item, 'id', item.filename)} could not be fetched") from None
         print(f"\r  done    {item.filename}  {gb(item.size_bytes)}  from {url.split('/')[2]}          ")
         fetched += 1
     print(f"\n{fetched} downloaded, {present} already here, in {dest}\n")
@@ -136,7 +138,7 @@ def show_list() -> None:
     print("\nModels  (`python -m museion hardware` says which tier this computer is)\n")
     for m in catalog.models():
         tier = "/".join(m.tiers) if m.tiers else m.role
-        print(f"  {m.id:<34} {gb(m.size_bytes):>8}  {tier:<16} {m.title}")
+        print(f"  {m.id:<34} {gb(m.total_bytes):>8}  {tier:<16} {m.title}")
     print()
 
 

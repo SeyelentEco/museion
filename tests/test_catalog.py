@@ -39,7 +39,7 @@ class ShippedCatalogueTest(unittest.TestCase):
 
     def test_every_checksum_is_a_sha256(self):
         hexdigits = set("0123456789abcdef")
-        entries = [*catalog.sources(), *catalog.models()]
+        entries = [*catalog.sources(), *(f for m in catalog.models() for f in m.files())]
         entries += [v for t in catalog.tools() for v in t.variants.values()]
         for e in entries:
             self.assertTrue(len(e.sha256) == 64 and set(e.sha256) <= hexdigits, e)
@@ -141,6 +141,20 @@ class HandEditedFilesTest(unittest.TestCase):
     def test_a_syntax_error_names_the_file(self):
         self.write("m.toml", "id = \n")
         with self.assertRaisesRegex(ValueError, "parsing .*m.toml"):
+            catalog.models()
+
+    def test_a_model_in_parts_lists_every_file_and_their_total(self):
+        self.write("m.toml", self.GOOD.replace("m.gguf", "m-00001-of-00002.gguf") + 'size_bytes = 5\n'
+                   '[[parts]]\nfilename = "m-00002-of-00002.gguf"\nsize_bytes = 7\nsha256 = "%s"\n'
+                   'urls = ["https://example.org/m2.gguf"]\n' % ("1" * 64))
+        [m] = catalog.models()
+        self.assertEqual([f.filename for f in m.files()], ["m-00001-of-00002.gguf", "m-00002-of-00002.gguf"])
+        self.assertEqual((m.size_bytes, m.total_bytes), (5, 12))
+        self.assertEqual(m.files()[1].urls, ["https://example.org/m2.gguf"])
+
+    def test_a_part_missing_a_field_names_it(self):
+        self.write("m.toml", self.GOOD + 'size_bytes = 5\n[[parts]]\nfilename = "m2.gguf"\nsize_bytes = 7\n')
+        with self.assertRaisesRegex(ValueError, r"m.toml: missing parts\[0\].sha256, parts\[0\].urls"):
             catalog.models()
 
     def test_files_are_read_in_name_order_and_only_toml(self):

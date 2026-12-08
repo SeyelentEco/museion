@@ -81,6 +81,18 @@ class Requires:
 
 
 @dataclass
+class Part:
+    """One more file of a model split across several, as big GGUFs are
+    published (name-00002-of-00002.gguf). llama-server is given the first
+    file and finds the rest beside it, so the model's own filename stays the
+    first part and the others are only fetched and checked."""
+    filename: str
+    size_bytes: int
+    sha256: str
+    urls: list[str]
+
+
+@dataclass
 class Model:
     id: str
     title: str
@@ -111,6 +123,18 @@ class Model:
     # 1,500-token answer.
     answer_tokens: int = 0
     rewrite_tokens: int = 0
+    # The files after the first, for a model published in parts.
+    parts: list[Part] = field(default_factory=list)
+
+    def files(self) -> list[Part]:
+        """Every file of the model, the one llama-server is given first."""
+        return [Part(self.filename, self.size_bytes, self.sha256, self.urls), *self.parts]
+
+    @property
+    def total_bytes(self) -> int:
+        """What the whole model takes to download and keep: size_bytes is
+        the first file's alone."""
+        return sum(f.size_bytes for f in self.files())
 
 
 @dataclass
@@ -138,7 +162,7 @@ class Tool:
 
 # ------------------------------------------------------------------ reading
 
-_NESTED = {"License": License, "Requires": Requires, "ToolVariant": ToolVariant}
+_NESTED = {"License": License, "Part": Part, "Requires": Requires, "ToolVariant": ToolVariant}
 _PLAIN = {"str": str, "int": int, "bool": bool}
 
 

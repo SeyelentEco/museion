@@ -27,7 +27,8 @@ def write(root: Path, bundle: str, accelerators: list[str], carried: list[Source
              "files:"]
     for item in carried:
         folder = "library" if isinstance(item, Source) else "models"
-        lines += [f"  - path: {folder}/{item.filename}", f"    bytes: {item.size_bytes}", f"    sha256: {item.sha256}"]
+        for f in [item] if isinstance(item, Source) else item.files():
+            lines += [f"  - path: {folder}/{f.filename}", f"    bytes: {f.size_bytes}", f"    sha256: {f.sha256}"]
     (root / NAME).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 

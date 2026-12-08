@@ -263,6 +263,17 @@ class ManifestTest(unittest.TestCase):
         (self.root / manifest.NAME).unlink()
         self.assertIn("no manifest", manifest.verify(self.root)[0])
 
+    def test_every_part_of_a_model_in_parts_is_listed_and_checked(self):
+        second = self.root / "models" / "second.gguf"
+        second.write_bytes(b"part two")
+        part = catalog.Part(second.name, 8, hashlib.sha256(b"part two").hexdigest(), [])
+        manifest.write(self.root, "go-bag", ["cpu"], [dataclasses.replace(self.model, parts=[part])])
+        self.assertEqual([e["path"] for e in manifest.read(self.root)],
+                         [f"models/{self.model.filename}", "models/second.gguf"])
+        self.assertEqual(manifest.verify(self.root), [])
+        second.write_bytes(b"part 2")
+        self.assertIn("second.gguf", manifest.verify(self.root)[0])
+
 
 class DriveToolTest(unittest.TestCase):
     """install_drive_tool itself, with the download replaced by an archive
