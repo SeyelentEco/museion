@@ -1,0 +1,83 @@
+# A candidate chat model for the Capable and Generous tiers, beside Qwen3.6,
+# Gemma and Inkling. Not preferred: as fast as Qwen3.6 on a 12 GB card, but
+# it scored lower on the benchmark (see below), and accuracy comes first.
+#
+# Qwen4's first open model (December 2026): 35B parameters, about 3B active
+# per token over 256 experts, like Qwen3.6, but with sparse attention, a
+# 20B-parameter n-gram embedding table and a built-in multi-token prediction
+# (MTP) layer. The n-gram table is why the Q4 is 35 GB against Qwen3.6's 21.
+# It needs llama.cpp b13002 or later (PR 33626).
+#
+# Measured on an RTX 3060 12 GB, 64 GB of RAM, llama.cpp b13002, Museion's own
+# fit with the reranker on the card, December 2026:
+# - --spec-type draft-mtp drafts tokens with the model's own MTP layer (about
+#   two in three accepted). It writes about 45 tok/s with it and 31 without;
+#   Qwen3.6 on the same settings writes 38. Prompts read at about 800 tok/s
+#   either way. The draft takes about 0.8 GB more of the card than the fit
+#   measures; the fit's 2 GB margin holds it (11.0-11.3 of 12 GB in use).
+# - Kept on a slow disk it is slow: from a USB hard drive the experts paged in
+#   as they were needed and it wrote 12 to 23 tok/s, and a benchmark took 55
+#   minutes. From an NVMe SSD it took 11 to 12. Keep it on an internal SSD.
+# - The benchmark: 24 of 29 twice (741 s and 670 s); Qwen3.6 on the same
+#   setup 28 of 29 in 750 s. Its misses are sums it does in its head rather
+#   than with the calculator (miles-to-km right but uncounted; bleach-drum
+#   answers in teaspoons, not millilitres; bleach-supply uses the imperial
+#   teaspoon), bronze-age (answers well but calls it the library's), and once
+#   winter-food (paragraphs, no steps).
+# - The agents' cases: 29 of 32 in 2,882 s (garden-planner 2 of 4,
+#   water-planner 4 of 5, every other agent all). Qwen3.6 on the same setup:
+#   31 of 32 in 1,327 s (water-planner 4 of 5).
+# - Tool calls, and Museion's enable_thinking=false, work with the GGUF's own
+#   template. Its reasoning_effort "off" does not: the template raises an
+#   error when both are given, so nothing here sets it.
+#
+# Published in two parts; llama-server is given the first and finds the
+# second beside it. Unsloth's re-upload of 2026-12-07 (only the first part
+# changed) is the one measured.
+
+id = "qwen4-35b-a3b-q4"
+title = "Qwen4 35B-A3B (Q4_K_M)"
+role = "chat"
+tiers = ["Capable", "Generous"]
+filename = "Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf"
+size_bytes = 23664328800
+sha256 = "d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433"
+quant = "UD-Q4_K_M"
+context = 1048576
+urls = [
+  "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+]
+requires = { system_ram_mb = 40000 }
+# The offload split is fitted per machine, as for Qwen3.6.
+server_args = [
+  "--ctx-size",
+  "32768",
+  "--spec-type",
+  "draft-mtp",
+]
+license = { name = "Apache-2.0", attribution = "Alibaba Qwen team; GGUF quantisation by Unsloth" }
+
+# What the model chooser in set-up and Settings says about it.
+summary = "The newest Qwen, the same size and speed as Qwen3.6 on a 12 GB card, but a bigger download. Worth trying for a second opinion; Qwen3.6 still answered more questions correctly."
+good_for = [
+  "Writes as fast as Qwen3.6 or a little faster, because it drafts several words at a time",
+  "Runs the agents; 29 of their 32 test cases passed in December 2026",
+]
+limits = [
+  "Fewer right answers than Qwen3.6 on Museion's benchmark: 24 of 29 against 28, mostly sums worked out without the calculator",
+  "The agents took twice as long as with Qwen3.6, and garden plans passed only half their tests",
+  "A 35 GB download in two files, and it needs 40 GB of system memory as well as the graphics card",
+  "Slow when kept on a USB hard drive: keep it on the computer's own SSD",
+  "Not yet tried with Edit Museion for changing Museion's own code",
+]
+speed = "Measured on an RTX 3060 (12 GB): reads about 800 tokens a second and writes about 45 (Qwen3.6 on the same settings: about 900 and 38)."
+
+# The model's second file. Tables come last in a TOML file: anything written
+# after this line would belong to the part, not to the model.
+[[parts]]
+filename = "Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf"
+size_bytes = 11520258240
+sha256 = "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+urls = [
+  "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf",
+]

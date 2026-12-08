@@ -33,6 +33,7 @@ show this for the computer you are sitting at. In short:
 | Qwen3.6 35B-A3B Q4 (recommended from 8 GB cards up) | 21 GB | Graphics card with 8 GB + 24 GB system memory, or a Mac with 32 GB | Everything: every agent, 28 of 29 on the benchmark, edits Museion's code offline | — |
 | Gemma 4 26B-A4B Q4 | 16 GB | The same | Every agent; tied Qwen on the benchmark | Match Qwen's speed on a 12 GB card; not yet tried with Edit Museion |
 | Inkling 2 Mini IQ4_NL | 17.6 GB | The same | Every agent; 26 to 28 of 29 on the benchmark | Match Qwen's speed (about half on a 12 GB card); not yet tried with Edit Museion |
+| Qwen4 35B-A3B Q4 | 35 GB (two files) | Graphics card with 8 GB + 40 GB system memory, on an internal SSD | Every agent but some garden plans; writes as fast as Qwen3.6 | Match Qwen3.6's accuracy (24 of 29 on the benchmark); not yet tried with Edit Museion |
 | Qwen3.6 35B-A3B Q8 | 34 GB | Graphics card with 32 GB, or a Mac with 64 GB | Everything, slightly better | Run well on less |
 
 Two pieces of advice the chooser gives:
@@ -157,6 +158,27 @@ writes its steps as bold headings). The agents' cases: 29 of 32. A run's time go
 writing (41%), reading prompts (26%), reasoning (17%, most of it in the search rewrite) and
 the reranker on the CPU (14%). Qwen stays the default; Inkling is in the catalogue as a
 second opinion. Details are in `models/inkling-2-mini-iq4.toml`.
+
+## Qwen4 35B-A3B, measured against Qwen3.6
+
+Qwen4's first open model: the same shape as Qwen3.6 (35B parameters, about 3B active per
+token), with sparse attention, a 20B-parameter n-gram embedding table and a built-in
+multi-token prediction (MTP) layer. The table is why its Q4 is 35 GB, published in two
+files. It needs llama.cpp b13002 or later.
+
+The model file runs it with `--spec-type draft-mtp`: its MTP layer drafts the next few
+tokens and about two in three are kept, so on an RTX 3060 it writes about 45 tok/s
+(31 without the draft; Qwen3.6 on the same settings 38). It needs a fast disk: kept on a
+USB hard drive its experts were read in as they were needed, it wrote 12 to 23 tok/s,
+and a benchmark run took 55 minutes instead of 11.
+
+On the benchmark it scored 24 of 29 twice (741 s and 670 s), against Qwen3.6's 28 in 750 s
+on the same setup. It does sums in its head instead of with the calculator (miles-to-km is
+right but not counted, bleach-drum answers in teaspoons, bleach-supply uses the imperial
+teaspoon), and it calls a general-knowledge answer the library's (bronze-age). The agents'
+cases: 29 of 32 in 2,882 s (garden-planner 2 of 4, water-planner 4 of 5); Qwen3.6's: 31 of
+32 in 1,327 s. Qwen3.6 stays the default;
+Qwen4 is in the catalogue as a second opinion. Details are in `models/qwen4-35b-a3b-q4.toml`.
 
 ## Settings that are not negotiable
 
