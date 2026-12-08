@@ -5,6 +5,38 @@ so someone with no internet can read what a newer copy would bring before
 upgrading to it. The section for a version is also the text of its release on
 GitHub. The version number itself lives in `museion/version.py`.
 
+## 0.3.0
+
+Faster answers, and a second chat model to choose.
+
+- **Answers about a quarter faster** on Qwen3.6 35B-A3B. On an RTX 3060 12 GB
+  the benchmark took 883, 960 and 842 s before and 697, 666 and 629 s after:
+  26% less time on average, about 22% once the runs' differing answer lengths
+  are allowed for. Scores held: 27, 27, 27 of 29 before, 27, 27, 28 after.
+  Nothing the model is asked changed; the helpers run differently:
+  - the chat model reads prompts in steps of 2,048 tokens instead of 512;
+  - the reranker runs on the graphics card (about 1 GB of it) when there is
+    room, and on the processor otherwise;
+  - the search rewrite runs in its own server slot, so the conversation's
+    cached system prompt and tool list are no longer read again on every
+    question.
+- **Inkling 2 Mini can be chosen as the chat model** (the set-up wizard's
+  Model step, or Settings › Models). Qwen3.6 35B stays the recommended one.
+  On an RTX 3060 12 GB Inkling scored 26 and 27 of 29 on the benchmark at
+  about 25 tokens a second; Qwen scored 28 of 29 at about 45. The agents'
+  cases: 29 of 32. Its reasoning cannot be turned off; it runs at the
+  `minimal` effort, which answered best (higher efforts fixed none of its
+  misses and sometimes said nothing). `docs/hardware.md` has the measurements.
+- A model file can give its model more tokens for answers and for the search
+  rewrite (`answer_tokens`, `rewrite_tokens`); only Inkling uses this.
+- The helper llama.cpp is now build b13002, needed by Inkling's tool calls on
+  CUDA. Qwen runs at the same speed on it.
+- The README shows the real app at work, and the docs were brought up to date
+  for a first visitor (`CONTRIBUTING.md`, `SECURITY.md`, what is tested).
+
+Upgrading from 0.2.0: the first start after the upgrade measures the chat
+model's split on the graphics card again, which takes a minute or two.
+
 ## 0.2.0
 
 Upgrading: a newer Museion can be put into an older one, from a file, with no
