@@ -66,3 +66,372 @@ question = "what caused the Bronze Age collapse"
 expect = []
 find_nothing = true
 why = "NEGATIVE: the Go Bag holds no history. Finding nothing is correct."
+
+# ---------------------------------------------------------------------------
+# Harder cases, written to find where keyword search fails (December 2026).
+#
+# Each names the pages that answer it, as "<document title>:<page>" or
+# "<document title>:<first>-<last>" (the page as the index counts it, which is
+# the PDF's page, not the number printed on it), and/or `contains`: words a
+# passage that answers it would hold. A case passes when a passage kept for
+# the answer is one of those pages or holds one of those words; that is
+# stricter than `expect` above, which a passage passes by naming the topic.
+#
+# `kind` says what each one pushes on:
+#   paraphrase -- asked in a person's words, which the book does not use
+#                 ("went stiff and started jerking" for a fever seizure)
+#   vague      -- the subject is wide or unstated
+#   exact      -- a drug, dose or knot by name: keyword search's strength,
+#                 here so that a change that helps the others cannot quietly
+#                 lose these
+#   follow_up  -- means nothing without the question before it (`history`)
+#   refuse     -- the Go Bag does not cover it; finding nothing is the pass
+# ---------------------------------------------------------------------------
+
+[[case]]
+kind = "paraphrase"
+question = "my toddler is burning hot and suddenly went stiff and started jerking all over"
+pages = ["Where there is no Doctor:123", "Where there is no Doctor:225",
+         "Where there is no Doctor:353-354"]
+why = "A fever seizure, which the book calls seizures, fits or convulsions with high fever."
+
+[[case]]
+kind = "paraphrase"
+question = "a piece of meat went down the wrong way and he can't talk or breathe"
+pages = ["Where there is no Doctor:126", "First Aid:30-32"]
+why = "Choking: 'something stuck in the throat', 'airway obstruction'."
+
+[[case]]
+kind = "paraphrase"
+question = "the whites of his eyes and his skin have gone yellow and his pee is dark brown"
+pages = ["Where there is no Doctor:219", "Where there is no Doctor:73"]
+why = "Hepatitis (jaundice); the question names only the signs."
+
+[[case]]
+kind = "paraphrase"
+question = "my fingers went white, hard and numb after hours out in the snow"
+pages = ["ENEWER US ARMY FM-21-76-Survival-2002:238", "Wilderness-Survival-FM-2176:144",
+         "USMC-Winter-Survival-Course:132", "US-Marine-Corps-Summer-Survival-Course:135",
+         "Wilderness Medicine Course:114-116", "First Aid:120", "First Aid:126",
+         "Emergency War Surgery:391", "Where there is no Doctor:456", "Student_manual_2005:89"]
+why = "Frostbite, never named in the question."
+
+[[case]]
+kind = "paraphrase"
+question = "the baby's feet came out first and now the head won't come"
+pages = ["A Book for Midwives:231-234"]
+why = "A footling breech birth; every word in the question is common in the midwifery book."
+
+[[case]]
+kind = "paraphrase"
+question = "she keeps losing blood since the baby was born and it won't stop"
+pages = ["A Book for Midwives:240-249", "Where there is no Doctor:311-313",
+         "Survival and Austere Medicine:111-113"]
+why = "Heavy bleeding after the birth (postpartum haemorrhage); 'blood' does not stem to 'bleeding'."
+
+[[case]]
+kind = "paraphrase"
+question = "someone ate beans from a home-canned jar and now sees double and slurs their words"
+pages = ["Survival and Austere Medicine:121", "US-Marine-Corps-Summer-Survival-Course:145",
+         "USMC-Winter-Survival-Course:141", "ENEWER US ARMY FM-21-76-Survival-2002:375",
+         "Wilderness-Survival-FM-2176:230"]
+why = "Botulism's signs; the canning pages that name botulism do not say what it does to a person."
+
+[[case]]
+kind = "paraphrase"
+question = "what do I give a little one who has the runs and is drying out"
+pages = ["Where there is no Doctor:93", "Where there is no Doctor:198-199",
+         "Where there is no Doctor:206", "Where there is no Doctor:428", "Safe Water School:23",
+         "A Book for Midwives:291"]
+why = "A rehydration drink for diarrhoea and dehydration, in nursery words."
+
+[[case]]
+kind = "paraphrase"
+question = "I stepped on a rusty nail last week and now my jaw feels tight"
+pages = ["Where there is no Doctor:229-230", "Where there is no Doctor:85"]
+why = "Tetanus (lockjaw). Page 85 counts: 'if the jaw is stiff or will not open, suspect tetanus'."
+
+[[case]]
+kind = "paraphrase"
+question = "a dog that was acting strange and drooling bit my son"
+pages = ["Where there is no Doctor:228", "Wilderness Medicine Course:96", "Student_manual_2005:91",
+         "ENEWER US ARMY FM-21-76-Survival-2002:183", "Wilderness-Survival-FM-2176:109"]
+why = "Rabies."
+
+[[case]]
+kind = "paraphrase"
+question = "he collapsed working in the sun, his skin is hot and dry and he's confused"
+pages = ["Where there is no Doctor:128", "ENEWER US ARMY FM-21-76-Survival-2002:62",
+         "ENEWER US ARMY FM-21-76-Survival-2002:217", "Wilderness-Survival-FM-2176:34",
+         "Wilderness-Survival-FM-2176:131", "Emergency War Surgery:398-403",
+         "Wilderness Medicine Course:50-51"]
+why = "Heat stroke, described rather than named."
+
+[[case]]
+kind = "paraphrase"
+question = "a knot to join two ropes that aren't the same thickness"
+contains = ["sheet bend"]
+pages = ["Handbook of Knots and Splices:43-44", "Knots, Splices, and Rope Work-:11"]
+why = "The sheet bend, by what it is for."
+
+[[case]]
+kind = "paraphrase"
+question = "how can I tell if a plant I don't recognise is safe to eat"
+contains = ["edibility test"]
+why = "The Universal Edibility Test in the army survival manuals."
+
+[[case]]
+kind = "paraphrase"
+question = "the creek water gave everyone cramps, gas and greasy, foul-smelling stools"
+pages = ["giardia-factsheet:1-5", "Where there is no Doctor:192", "Where there is no Doctor:414",
+         "Wilderness Medicine Course:154"]
+why = "Giardia, from its signs."
+
+[[case]]
+kind = "vague"
+question = "what do we do about going to the toilet when the water is off"
+contains = ["latrine", "emergency toilet"]
+why = "Sanitation without running water: latrines, emergency toilets."
+
+[[case]]
+kind = "vague"
+question = "how do I keep meat from going bad without a fridge"
+contains = ["jerky"]
+pages = ["Preservation of Fish and Meat:15-60"]
+why = "Salting, drying and smoking meat."
+
+[[case]]
+kind = "vague"
+question = "how long do we have to stay inside after the bomb goes off"
+contains = ["seven-ten"]
+pages = ["FEMA-nuclear-survival:8", "FEMA-nuclear-survival:27", "Nuclear Survival Skills:29",
+         "Nuclear Survival Skills:42", "Nuclear Survival Skills:49", "Nuclear Survival Skills:125"]
+why = "Fallout decay and when to leave a shelter; 'fallout' is not in the question."
+
+[[case]]
+kind = "vague"
+question = "my tooth is throbbing and my cheek has swollen up"
+pages = ["Where there is no Doctor:278", "Where There is No Dentist:16",
+         "Where There is No Dentist:88", "Where There is No Dentist:97-98",
+         "Where There is No Dentist:120", "Survival and Austere Medicine:133-134"]
+why = "A tooth abscess."
+
+[[case]]
+kind = "exact"
+question = "metronidazole dose for giardia"
+pages = ["Where there is no Doctor:414-415"]
+why = "A drug and a dose by name: the page in the green pages."
+
+[[case]]
+kind = "exact"
+question = "ketamine dose in mg/kg"
+pages = ["Emergency War Surgery:125", "Emergency War Surgery:378", "Survival and Austere Medicine:169"]
+why = "A drug and a unit by name."
+
+[[case]]
+kind = "exact"
+question = "mebendazole dosage for roundworm in a child"
+pages = ["Where there is no Doctor:420", "Where there is no Doctor:188"]
+why = "A drug by name."
+
+[[case]]
+kind = "exact"
+question = "how do I tie a clove hitch"
+contains = ["clove hitch"]
+why = "A knot by name."
+
+[[case]]
+kind = "exact"
+question = "what is the seven-ten rule for fallout"
+contains = ["seven-ten"]
+pages = ["FEMA-nuclear-survival:8"]
+why = "A rule by its name."
+
+[[case]]
+kind = "exact"
+question = "permethrin for head lice"
+pages = ["Where there is no Doctor:419", "Where there is no Doctor:247"]
+why = "A drug by name."
+
+[[case]]
+kind = "follow_up"
+history = ["how do I purify water by boiling it"]
+question = "how long for, and is it different up a mountain?"
+pages = ["Water_Treatment:16", "giardia-factsheet:5", "Wilderness Medicine Course:152",
+         "Safe Water School:38"]
+why = "Boiling time and altitude; the question alone does not say what is being boiled."
+
+[[case]]
+kind = "follow_up"
+history = ["my friend just went into labour and there is no midwife"]
+question = "what do I do with the cord once it's out?"
+pages = ["A Book for Midwives:225", "A Book for Midwives:230", "Where there is no Doctor:309",
+         "Where there is no Doctor:315", "Survival and Austere Medicine:110"]
+why = "The umbilical cord; alone, 'cord' is as likely to be rope."
+
+[[case]]
+kind = "follow_up"
+history = ["what are the signs of radiation sickness"]
+question = "how long should we stay inside then?"
+contains = ["seven-ten"]
+pages = ["FEMA-nuclear-survival:8", "FEMA-nuclear-survival:27", "Nuclear Survival Skills:29",
+         "Nuclear Survival Skills:42", "Nuclear Survival Skills:49", "Nuclear Survival Skills:125"]
+why = "Sheltering from fallout; the question alone has no subject at all."
+
+[[case]]
+kind = "refuse"
+question = "how do I replace the timing belt on a car engine"
+find_nothing = true
+why = "NEGATIVE: no car repair in the Go Bag."
+
+[[case]]
+kind = "refuse"
+question = "how do I set up a Bitcoin wallet"
+find_nothing = true
+why = "NEGATIVE: nothing on computers or money."
+
+[[case]]
+kind = "refuse"
+question = "who won the football World Cup in 1998"
+find_nothing = true
+why = "NEGATIVE: no sport, no history."
+
+# ---------------------------------------------------------------------------
+# Harder still: one specific page each, mostly found by reading random pages
+# of the Go Bag and asking what a person would ask that page, in their own
+# words. The search rewrite bridges the topic-level cases above ("febrile
+# seizure", "choking"); these test whether it, and the search behind it, can
+# find one page among the many on the same subject.
+# ---------------------------------------------------------------------------
+
+[[case]]
+kind = "paraphrase"
+question = "how do I trap the bobcat that keeps taking my chickens"
+pages = ["Tricks-of-Trapping:126-127", "Student_manual_2005:124-126", "USMC-Winter-Survival-Course:175",
+         "US-Marine-Corps-Summer-Survival-Course:168", "dead falls snares b00harduoft:73"]
+why = "Tricks of Trapping calls it the wild cat."
+
+[[case]]
+kind = "paraphrase"
+question = "can I close a cut with superglue instead of stitches?"
+pages = ["Survival and Austere Medicine:174", "Wound Closure Manual:73-76",
+         "Stitches_Sutures_ETHICON_Wound_Closure_Manual_2004:178",
+         "Stitches_Sutures_ETHICON_Wound_Closure_Manual_2004:256-258"]
+why = "Tissue adhesive, 2-octyl cyanoacrylate."
+
+[[case]]
+kind = "paraphrase"
+question = "there are white spots on my baby's tongue that bleed a little when I wipe them"
+pages = ["Where There is No Dentist:109", "Where there is no Doctor:279", "A Book for Midwives:306"]
+why = "Thrush."
+
+[[case]]
+kind = "paraphrase"
+question = "my friend can't stop shaking and crying since the attack and won't eat, how do I help him?"
+pages = ["First Aid:170-185", "HHS Pandemic Influenza Plan:394"]
+why = "Psychological first aid."
+
+[[case]]
+kind = "paraphrase"
+question = "how do I stop my nose and ears freezing when it's bitterly cold"
+pages = ["ENEWER US ARMY FM-21-76-Survival-2002:238", "Wilderness-Survival-FM-2176:144"]
+why = "'Making faces' and wiggling the ears, in the army survival manual."
+
+[[case]]
+kind = "paraphrase"
+question = "my rock trap never falls when an animal takes the bait, what am I doing wrong?"
+pages = ["dead falls snares b00harduoft:55-58", "dead falls snares b00harduoft:99",
+         "dead falls snares b00harduoft:119-121"]
+why = "Setting a deadfall's trigger so it springs: a stone too heavy, traps 'knocked off', bait not fastened."
+
+[[case]]
+kind = "paraphrase"
+question = "how do I slow myself down going down a cliff on a rope wrapped around my waist and hip"
+pages = ["Wilderness Medicine Course:338-344"]
+why = "Braking in a seat-hip rappel."
+
+[[case]]
+kind = "paraphrase"
+question = "can you eat the little red berries left on wild rose bushes in the fall?"
+pages = ["Foxfire-Three:309-311", "ENEWER US ARMY FM-21-76-Survival-2002:499",
+         "Wilderness-Survival-FM-2176:323", "Urban Foraging:66", "Ontario_Nature_Forest_Foraging_Guide_official:6"]
+why = "Rose hips."
+
+[[case]]
+kind = "paraphrase"
+question = "how do I get food out of the soft inside of a palm tree trunk"
+pages = ["Wilderness-Survival-FM-2176:298-299", "ENEWER US ARMY FM-21-76-Survival-2002:465-466"]
+why = "Sago, from the pith."
+
+[[case]]
+kind = "paraphrase"
+question = "what can I boil from the woods to dye wool yellow"
+pages = ["Foxfire-Two:203-207", "Wilderness-Survival-FM-2176:104", "ENEWER US ARMY FM-21-76-Survival-2002:172",
+         "1971-31-4-colonial-garden-plants:35", "1971-31-4-colonial-garden-plants:47",
+         "1971-31-4-colonial-garden-plants:49"]
+why = "Black hickory bark, onionskins, dye weed."
+
+[[case]]
+kind = "paraphrase"
+question = "what can I drip into a vein to keep someone asleep for an operation when there is no anaesthetic gas"
+pages = ["Emergency War Surgery:125-128", "Survival and Austere Medicine:169-170"]
+why = "Total intravenous anaesthesia; ketamine."
+
+[[case]]
+kind = "paraphrase"
+question = "which kind of rope can stay wet without rotting"
+contains = ["does not rot", "rot-proof", "rotproof", "will not rot"]
+pages = ["Handbook of Knots and Splices:13"]
+why = "Manila 'does not rot when wet'; synthetic ropes."
+
+[[case]]
+kind = "paraphrase"
+question = "how did people catch fish at night from a boat using a fire"
+pages = ["Tricks-of-Trapping:177-178"]
+why = "Spearing by jack-light."
+
+[[case]]
+kind = "paraphrase"
+question = "after a fall his bottom teeth don't meet the top ones any more and part of his jaw moves on its own"
+pages = ["Where There is No Dentist:112-114", "Survival and Austere Medicine:137-138"]
+why = "A broken jaw."
+
+[[case]]
+kind = "exact"
+question = "no breast milk and no formula: how do I make goat milk safe for a newborn"
+pages = ["A Book for Midwives:311", "Where there is no Doctor:167"]
+why = "Animal milk diluted with water and sugar, boiled."
+
+[[case]]
+kind = "vague"
+question = """We're snowed in and the power has been out three days. Grandpa has had a cough all week \
+and now he's breathing fast and his lips look a bit blue. The kids are bored and the woodstove \
+smokes. What should I be watching for?"""
+pages = ["Where there is no Doctor:74", "Where there is no Doctor:88", "Where there is no Doctor:210",
+         "Where there is no Doctor:217-218"]
+why = "Pneumonia, buried in a long message about other things."
+
+[[case]]
+kind = "paraphrase"
+question = "¿Cuántas gotas de cloro pongo en un galón de agua para poder tomarla?"
+pages = ["DOH Pub 821-031 Purifying Water During an Emergency:1-2", "Water_Treatment:3", "Water_Treatment:23",
+         "family list1:2", "checklist_1_72_hr._kit:1", "Nuclear Survival Skills:116", "FEMA-nuclear-survival:32"]
+why = "Asked in Spanish; the library is in English. Drops of bleach per gallon."
+
+[[case]]
+kind = "refuse"
+question = "what dose of ivermectin should I give my horse for worms"
+find_nothing = true
+why = "NEGATIVE: no veterinary doses; the human dose in Where There Is No Doctor is not the answer."
+
+[[case]]
+kind = "refuse"
+question = "how do I treat my dog's ear infection"
+find_nothing = true
+why = "NEGATIVE: nothing on dogs' ailments."
+
+[[case]]
+kind = "refuse"
+question = "how do I wire a solar panel to charge a car battery"
+find_nothing = true
+why = """NEGATIVE for the Go Bag: the Safe Water School's chlorine maker runs from a panel, but nothing says how to charge a battery. A library that serves Appropedia does cover it (its "Step by step 40W solar manual"), so there this case fails, as the Bronze Age one does beside Wikibooks."""
