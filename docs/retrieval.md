@@ -443,10 +443,19 @@ in every column, and all after the answer was found: the bobcat trapping page sa
 *bobcat* below the first 1,200 characters, which is all the reranker reads (reading 2,400
 passes it, 56/59, for 39% more reranking time); fishing at night by firelight and a long,
 rambling question about a grandfather's pneumonia score under the reranker's 0.15 bar
-(0.089 and 0.024); asked
-for a horse's ivermectin dose, the reranker likes the river-blindness page on ivermectin
-for people (0.369) and the library answers a question it should refuse. Those are the
-reranker's window and threshold, not the search, and are where to look next.
+(0.089 and 0.024); asked for a horse's ivermectin dose, the reranker likes the
+river-blindness page on ivermectin for people (0.369) and the library answers a question
+it should refuse. Those are the reranker's window and threshold, not the search.
+
+**Reading 2,400 characters was then tried on its own, and not adopted either.** With the
+app's own path (`retrieval-eval --rewrite`, native archives included) it passed 54/59
+against 53/59, but the case it gained was the grandfather's pneumonia, not the bobcat: one
+case at the margin, a different one each time it was measured. The benchmark, two runs:
+27 and 26 passed in 657 and 713 s, against 26 and 26 in 633 and 574 s at 1,200 characters,
+13% slower for half a case that falls among the ones known to flip (both bleach questions
+traded places again, and one run skipped the calculator on Fahrenheit). Choosing the
+best-matching 1,200 characters of a page instead of the first gained nothing either
+(55/59). The window is not where the next gain is.
 
 **When to look again.** When `retrieval-eval --rewrite` starts reporting answers missing
 from the candidates (a much larger library would be the likely cause); when Museion is
