@@ -275,6 +275,15 @@ class GatherTest(unittest.TestCase):
         index.coverage = 0.5
         self.assertEqual(len(asker(ScriptedChat(), index).gather("bronze age collapse")[0]), 1)
 
+    def test_the_reranker_reads_as_much_of_each_page_as_the_tuning_says(self):
+        index = FakeIndex([hit("Long", body="x" * 5000)])
+        for chars in (1200, 2400):
+            seen = []
+            a = asker(ScriptedChat(), index, FakeReranker(score=lambda doc: seen.append(len(doc)) or 0.9))
+            a.tuning.rerank_chars = chars
+            a.gather("long")
+            self.assertEqual(seen, [chars])
+
     def test_the_reranker_decides_coverage(self):
         reranker = FakeReranker(score=lambda doc: 0.1)
         self.assertEqual(asker(ScriptedChat(), reranker=reranker).gather("bronze age"), ([], True))

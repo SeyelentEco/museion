@@ -45,12 +45,13 @@ a = ap.parse_args()
 
 sys.path.insert(0, a.repo)
 from museion import llama, retrieval_eval  # noqa: E402
-from museion.ask import RERANK_CHARS, RETRIEVE, SEED_RETRIEVE, Asker  # noqa: E402
+from museion.ask import RETRIEVE, SEED_RETRIEVE, Asker  # noqa: E402
 from museion.answer import Exchange  # noqa: E402
 from museion.index import Hit, Index, content_terms, is_navigation_page, _words  # noqa: E402
 from museion.tuning import defaults  # noqa: E402
 
 tuning = defaults()
+RERANK_CHARS = tuning.rerank_chars
 index = Index(a.db)
 reranker = llama.Llama(f"http://127.0.0.1:{a.rerank_port}")
 cases = retrieval_eval.cases()

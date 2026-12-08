@@ -37,10 +37,6 @@ from museion.tuning import defaults as default_tuning
 # reranker is there to fix.
 RETRIEVE = 40
 
-# Characters of a page passed to the reranker. Cross-encoders have a short
-# window, and the opening of a page is where its subject is usually stated.
-RERANK_CHARS = 1200
-
 # Characters of a page quoted to the chat model.
 CONTEXT_CHARS = 2400
 
@@ -174,7 +170,9 @@ class Asker:
         if self.reranker is None:
             return self._by_keywords(pool, best_coverage), False
 
-        docs = [truncate_chars(f"{h.doc_title}. {h.body}", RERANK_CHARS) for h in pool]
+        # How much of each page the reranker reads is a setting
+        # (rerank_chars in tuning.toml), with the reasons beside it.
+        docs = [truncate_chars(f"{h.doc_title}. {h.body}", self.tuning.rerank_chars) for h in pool]
         try:
             scored = self.reranker.rerank(query, docs)
         except (OSError, RuntimeError, ValueError, KeyError) as e:

@@ -455,7 +455,10 @@ case at the margin, a different one each time it was measured. The benchmark, tw
 13% slower for half a case that falls among the ones known to flip (both bleach questions
 traded places again, and one run skipped the calculator on Fahrenheit). Choosing the
 best-matching 1,200 characters of a page instead of the first gained nothing either
-(55/59). The window is not where the next gain is.
+(55/59). The window is not where the next gain is. It is a setting all the same,
+`rerank_chars` in `tuning.toml`, 1,200 unless changed: the cost is the graphics card's
+speed, so on a much faster card than the 3060 reading further down the page may cost
+little enough to be worth having.
 
 **When to look again.** When `retrieval-eval --rewrite` starts reporting answers missing
 from the candidates (a much larger library would be the likely cause); when Museion is
