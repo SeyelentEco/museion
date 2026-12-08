@@ -38,6 +38,9 @@ class Running:
 
     def __init__(self, folder: Path, kiwix: FakeKiwix, chat: FakeLlama, rerank: FakeLlama) -> None:
         self.folder = folder
+        # Seconds a request may take. A command that starts a real helper
+        # sets more (RealChatModelTest).
+        self.timeout = 30
         self.library = folder / "library"
         self.found = folder / "found"
         self.models = folder / "models"
@@ -73,7 +76,7 @@ class Running:
         self.thread.start()
 
     def request(self, method: str, path: str, body: object = None, headers: dict | None = None):
-        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=30)
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=self.timeout)
         sent = {"Content-Type": "application/json", "X-Museion": "1"} if method == "POST" else {}
         sent.update(headers or {})
         data = json.dumps(body).encode() if body is not None else None
@@ -413,6 +416,10 @@ class RealChatModelTest(unittest.TestCase):
                 # The tiny model writes until it is stopped; keep that short.
                 running.state.tuning_path.write_text("answer_tokens = 32\n", encoding="utf-8")
 
+                # The first llama-server start on a fresh macOS runner took
+                # over 30 s in December 2026, on main as on every branch,
+                # where it had taken under 20; the app itself waits up to 600.
+                running.timeout = 180
                 running.call("start_services")
                 self.assertIsNotNone(running.state.supervisor.pid_for(sidecar.CHAT))
                 answer = running.call("ask", question=QUESTION)

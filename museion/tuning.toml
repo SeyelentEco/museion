@@ -107,3 +107,14 @@ keep = 8
 # The reranker's verdict on coverage: if even its best passage scores below
 # this, the library does not hold the answer and the model is told so.
 min_rerank_score = 0.15
+
+# Characters of each page the reranker reads, from the start of the page. A
+# cross-encoder has a short window, and the opening of a page is where its
+# subject is usually stated. 2400 reads further down, so a page that comes to
+# its subject late can still be found. Measured on an RTX 3060 in December
+# 2026, 2400 made answers 13% slower and changed one borderline case in 59,
+# a different one each time (docs/retrieval.md), so 1200 is the default and
+# 2400 is for whoever has a faster graphics card to try. The cost is the
+# card's speed, not its memory. Between 200 and 4000: the reranker cannot read
+# more than that at once.
+rerank_chars = 1200

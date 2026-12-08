@@ -22,19 +22,25 @@ class TuningTest(unittest.TestCase):
         self.assertEqual(t.keep, 8)
         self.assertGreaterEqual(t.answer_tokens, 1000)
         self.assertIsInstance(t.min_rerank_score, float)
+        self.assertEqual(t.rerank_chars, 1200)
 
     def test_an_override_changes_only_what_it_names(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp, "tuning.toml")
-            path.write_text('keep = 3\nmin_rerank_score = 1\nsystem_prompt = """\nBe terse. do not improvise.\n"""\n')
+            path.write_text('keep = 3\nmin_rerank_score = 1\nrerank_chars = 2400\n'
+                            'system_prompt = """\nBe terse. do not improvise.\n"""\n')
             t = tuning.load(path)
         self.assertEqual(t.keep, 3)
+        self.assertEqual(t.rerank_chars, 2400)
         self.assertEqual(t.min_rerank_score, 1.0)
         self.assertEqual(t.system_prompt.strip(), "Be terse. do not improvise.")
         self.assertEqual(t.max_rounds, tuning.defaults().max_rounds)
 
     def test_a_broken_override_falls_back_to_the_defaults(self):
-        for broken in ["keep = [not a number\n", 'keep = "eight"\n', "keep = -1\n", "system_prompt = 3\n"]:
+        # A reranker window past what llama-server can take would quietly
+        # turn reranking off, so it is refused like a value of the wrong kind.
+        for broken in ["keep = [not a number\n", 'keep = "eight"\n', "keep = -1\n", "system_prompt = 3\n",
+                       "rerank_chars = 9000\n"]:
             with tempfile.TemporaryDirectory() as tmp:
                 path = Path(tmp, "tuning.toml")
                 path.write_text(broken)

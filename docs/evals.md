@@ -102,7 +102,27 @@ horizon and a unique id.
 
 `python -m museion retrieval-eval --library <library>` asks only the retrieval half: for
 each question in [`evals/retrieval.toml`](../evals/retrieval.toml) it runs the search (or,
-with a reranker running, the search and the reranking) and checks that the passages found
-contain a word a right answer needs. It loads no chat model, so it takes seconds and is
-the one to run after every change to ranking. The last case asks about the Bronze Age
-collapse, which the Go Bag does not cover; finding nothing is the pass.
+with a reranker running, the search and the reranking) and checks the passages found. It
+loads no chat model, so it takes a minute or two and is the one to run after every change
+to ranking. The last case asks about the Bronze Age collapse, which the Go Bag does not
+cover; finding nothing is the pass.
+
+There are two kinds of case. The first nine name words a right answer needs (`expect`) and
+pass when a passage shown contains one. The rest, written to find where keyword search
+fails, name the pages that answer them (`pages = ["Where there is no Doctor:353-354"]`,
+the page as the index counts it) or words only an answering passage holds (`contains`),
+and pass only when a kept passage is one of those: naming the topic is not enough. Each has
+a `kind` -- `paraphrase` (a person's words, not the book's), `vague`, `exact` (a drug or
+knot by name, keyword search's strength, so a change that helps the others cannot quietly
+lose it), `follow_up` (with the earlier `history`) and `refuse` (`find_nothing = true`).
+
+For those cases the check also says where the answer was lost. "No answer among the 80
+candidates" is a search problem: the reranker never saw it. "The answer was candidate 12 of
+80" with the case failing is a reranking problem: it was found and then dropped. They are
+fixed in different places, so the summary counts how often the answer was a candidate at
+all.
+
+`--rewrite` has the chat model write the searches first, as an answer does (it needs the
+chat model running); without it the question alone is searched. `--kind paraphrase` runs
+one kind. The cases and how each is scored are in `museion/retrieval_eval.py`; the command
+is `museion/retrieval_cli.py`.

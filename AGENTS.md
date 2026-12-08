@@ -96,7 +96,7 @@ and the unit tests. A change shows in a new chat; no restart is needed.
 | Running from a drive, preparing one | `museion/portable.py`, `prepare.py`, `manifest.py`, `launchers.py` |
 | Upgrading a copy from a newer one, and carrying the person's code changes across | `museion/upgrade.py`, `switch.py`, `appmerge.py`, `merge3.py`, `upgrade_cli.py`, `upgrade_commands.py`, `newer.py` (asking for the latest release), `ui/upgrade.js`; see `docs/upgrading.md` |
 | This editing set-up | `museion/edit.py` |
-| The benchmark of questions and expected answers | `evals/benchmark.toml`, `museion/evals.py`; retrieval alone: `evals/retrieval.toml`, `retrieval_eval.py` |
+| The benchmark of questions and expected answers | `evals/benchmark.toml`, `museion/evals.py`; retrieval alone: `evals/retrieval.toml`, `retrieval_eval.py` (the cases), `retrieval_cli.py` (the command) |
 | Agents: the harness, its tools, chats | `agents/` (one folder each), `museion/harness.py`, `agent_tools/` (one tool per file), `agents.py` (settings), `chat_commands.py`, `agent_commands.py`; see `docs/agents.md` |
 | The command line | `museion/cli.py`, `catalog_cli.py`, `drive_cli.py`, `map_cli.py` |
 | The person's notes and records (the Notes tab), and their kinds | `museion/notes.py`, `records.toml`, `notes_commands.py`, `agent_tools/write_note.py` and the other note tools; see `docs/notes.md` |

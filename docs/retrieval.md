@@ -380,3 +380,90 @@ while "distillation" returns 593. Distinctive terms behave well and phrases beha
 this does not block the design, but the query-expansion step should be tuned against it
 rather than assuming raw keyword hits are well-ordered. Worth measuring properly with the
 fixed question set (`python -m museion retrieval-eval`) before the reranker is tuned.
+
+## Would vector search help? Measured, December 2026
+
+Not on the path Museion takes by default, so it was not added. The measurement, so the
+question can be answered again rather than re-argued:
+
+**What was tried.** Qwen3-Embedding-0.6B (Q8_0, 639 MB) on the llama-server Museion
+already ships (`--embedding --pooling last`), so no new program. Every page of the Go Bag
+embedded (11,433 pages, 6 minutes on an RTX 3060, 53 MB of vectors), searched by
+brute-force cosine in plain Python. Three ways to fill the pool the reranker judges:
+keyword search as now, vector search alone (the same 40 and 20 per search), and both
+together, deduplicated. Each pool was reranked exactly as `Asker.choose` does it. Archives
+kiwix-serve searches itself (Wikibooks, Appropedia) join every pool alike, so they were
+left out of this comparison and the counts are the indexed Go Bag's. The cases are the 59
+in `evals/retrieval.toml`: the nine originals and fifty written to find where
+keyword search fails (people's words for things, vague questions, follow-ups, a question
+in Spanish, refusals), each naming the pages that answer it. Five cases' pages were
+corrected after reading what was kept, before these runs and the same for every
+configuration. The scripts are in `evals/vectors/`.
+
+| Searches run | Keyword | Vector | Both |
+| --- | --- | --- | --- |
+| The 35B writes them (Museion's default) | **55/59**, 2.2 s | 55/59, 4.0 s | 55/59, 5.5 s |
+| Qwen3-4B writes them | 51/59, 2.2 s | 53/59, 4.0 s | 53/59, 5.5 s |
+| The question alone | 48/59, 0.9 s | 52/59, 1.8 s | 53/59, 2.5 s |
+
+Seconds are retrieval per question (searching and reranking, not writing the searches).
+How often the answering page was among the candidates at all, of 44 answerable cases:
+44/44/44 with the 35B's searches, 44/42/44 with the 4B's, 37/39/41 with the question
+alone.
+
+**Why no gain where it matters.** The search rewrite and vector search do the same job:
+they bridge the person's words ("a piece of meat went down the wrong way") to the book's
+("choking"). With the question alone, vectors do it better: the answer is in their top 40
+for 39 of 44 cases against keyword's 37, and higher in the list 17 times against 8. They
+rescued the choking question, "the little one has the runs and is drying out", an
+anaesthetic drip described without its name, fishing at night by firelight, and the Spanish
+question, which keyword search cannot match at all; keyword search kept "superglue", where
+the exact word is the whole question. But once the 35B has written its searches, the
+answer is already among the keyword candidates in every case. Vectors cannot add what is
+already there, and the rewrite costs nothing extra: it runs anyway.
+
+**End to end it is the same story.** The benchmark (29 questions, the 35B answering, two
+runs each): keyword 26 and 26 passed in 633 and 574 s; both together 28 and 27 in 752 and
+737 s, 23% slower. Every case that differs either flipped between two runs of the same
+configuration or is one already known to, and reading them, none is the hybrid finding a
+page keyword search missed. The keyword runs lost *Bronze Age* by citing wikibooks' Greek
+Dark Ages, which does mention the Mycenaean collapse, and the hybrid runs passed it by not
+citing that page. The bleach cases are
+arithmetic over the same two pages: right or wrong depending on what else sat beside them
+(one hybrid answer converted litres to teaspoons and forgot to divide by a quarter).
+
+**What it would cost.** Pools grow by half (80 pages to 125), so reranking takes 37%
+longer; searching 11,433 vectors in plain Python takes 0.6 s, and the benchmark ran 111
+searches, 70 s of its added 141. An array library would make that milliseconds, but the
+reranking and the embedding stay: about 13% slower answers even then. There is also a
+second model to run and catalogue, and every page to embed again when the library changes.
+
+**Where the failures actually are.** The four cases that fail with the 35B's searches fail
+in every column, and all after the answer was found: the bobcat trapping page says
+*bobcat* below the first 1,200 characters, which is all the reranker reads (reading 2,400
+passes it, 56/59, for 39% more reranking time); fishing at night by firelight and a long,
+rambling question about a grandfather's pneumonia score under the reranker's 0.15 bar
+(0.089 and 0.024); asked for a horse's ivermectin dose, the reranker likes the
+river-blindness page on ivermectin for people (0.369) and the library answers a question
+it should refuse. Those are the reranker's window and threshold, not the search.
+
+**Reading 2,400 characters was then tried on its own, and not adopted either.** With the
+app's own path (`retrieval-eval --rewrite`, native archives included) it passed 54/59
+against 53/59, but the case it gained was the grandfather's pneumonia, not the bobcat: one
+case at the margin, a different one each time it was measured. The benchmark, two runs:
+27 and 26 passed in 657 and 713 s, against 26 and 26 in 633 and 574 s at 1,200 characters,
+13% slower for half a case that falls among the ones known to flip (both bleach questions
+traded places again, and one run skipped the calculator on Fahrenheit). Choosing the
+best-matching 1,200 characters of a page instead of the first gained nothing either
+(55/59). The window is not where the next gain is. It is a setting all the same,
+`rerank_chars` in `tuning.toml`, 1,200 unless changed: the cost is the graphics card's
+speed, so on a much faster card than the 3060 reading further down the page may cost
+little enough to be worth having.
+
+**When to look again.** When `retrieval-eval --rewrite` starts reporting answers missing
+from the candidates (a much larger library would be the likely cause); when Museion is
+meant to run without a chat model that can write searches, or with a small one; or for
+questions in other languages with no model to translate them. If it is added then, the
+embedding model goes in the catalogue like the reranker. An array library would be the
+first outside Python's own: only if it is catalogued and kept on the drive with a checksum
+for every system, as the helper programs are, and the evals show it is worth it.

@@ -30,6 +30,18 @@ class Tuning:
     history_chars: int
     keep: int
     min_rerank_score: float
+    # Given here as well as in tuning.toml so that code building a Tuning by
+    # hand, as the tests do, need not name it.
+    rerank_chars: int = 1200
+
+# Settings that must also fall in a range, and why.
+RANGES = {
+    # llama-server refuses a passage longer than the reranker's batch (2048
+    # tokens), and the reranker then falls back to keyword ranking, quietly.
+    # Dense PDF text runs 0.43 tokens a character, so 4000 leaves room for the
+    # question beside it.
+    "rerank_chars": (200, 4000),
+}
 
 
 def defaults() -> Tuning:
@@ -78,4 +90,8 @@ def _check(overrides: dict) -> str | None:
             return f"{field.name} should be a whole number"
         if field.type == "float" and (not isinstance(value, (int, float)) or isinstance(value, bool)):
             return f"{field.name} should be a number"
+        if field.name in RANGES:
+            low, high = RANGES[field.name]
+            if not low <= value <= high:
+                return f"{field.name} should be between {low} and {high}"
     return None
